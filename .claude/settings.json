@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "(command -v rtk >/dev/null 2>&1 && rtk init -g --auto-patch >/dev/null 2>&1) || true",
+            "statusMessage": "Ensuring rtk is active..."
+          }
+        ]
+      }
+    ]
+  }
+}

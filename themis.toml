@@ -1,0 +1,24 @@
+[project]
+name = "unnamed-project"
+mode = "hub"
+
+[phases]
+require_approval = [
+    "specify",
+    "clarified",
+    "planned",
+    "tasks",
+]
+
+[gates]
+
+[assistants]
+enabled = [
+    "claude-code",
+]
+
+[mimir]
+test_coverage_threshold = 80.0
+
+[hub]
+workspace_root = "/Users/emepe/Documents/workspace/projetos/ia"

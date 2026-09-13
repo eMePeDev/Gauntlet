@@ -1,0 +1,9 @@
+id: adr-required
+description: "Changes to architecture-sensitive paths should include an ADR under docs/adr/."
+kind: path_requires_companion
+default_strictness: soft
+params:
+  trigger_globs:
+    - "src/**/verdict/*"
+    - "src/**/phases/*"
+  companion_glob: "docs/adr/*"
