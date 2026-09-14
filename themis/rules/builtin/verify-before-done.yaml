@@ -1,0 +1,7 @@
+id: verify-before-done
+description: "A task or feature must not be declared done without verifying it against its Definition of Done (tests run, checklist walked, gaps checked)."
+kind: completion_verification_required
+default_strictness: soft
+params:
+  require_test_run: true
+  require_checklist_walkthrough: true

@@ -1,0 +1,7 @@
+id: mvp-sized-tasks
+description: "Tasks must be scoped as independently demonstrable, MVP-sized vertical slices, not partial layers of a larger feature."
+kind: task_scope_limit
+default_strictness: soft
+params:
+  require_definition_of_done: true
+  max_files_per_task: 8

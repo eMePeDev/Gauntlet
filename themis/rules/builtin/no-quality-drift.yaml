@@ -1,0 +1,7 @@
+id: no-quality-drift
+description: "Each task must be checked against the project's architecture rules and scanned for logic duplication before closing, not just left to compile and pass existing tests."
+kind: architecture_and_duplication_check_required
+default_strictness: soft
+params:
+  require_architecture_check: true
+  require_duplication_check: true
