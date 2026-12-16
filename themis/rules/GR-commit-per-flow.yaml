@@ -1,0 +1,10 @@
+id: GR-commit-per-flow
+description: "Each commit should correspond to one coherent functionality/flow, so history reads as a clear, analyzable story rather than a bundle of unrelated changes."
+kind: commit_scope_coherence
+default_strictness: soft
+applies_to:
+  phase: [commit]
+params:
+  require_single_flow_per_commit: true
+  forbid_unreviewed_bulk_staging: true
+  commit_per_completed_task_during_implement: true
