@@ -3,6 +3,51 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `init`; update it after every implemented task.
 
+## 2026-12-16 — task E done
+
+**Done**
+- `scripts/install.sh` (91 lines, was 1333) and `install.ps1` (73, was
+  1330): uv if missing, best-effort rtk, CLI install (`--editable` from
+  the checkout when the script's parent `pyproject.toml` names
+  `gauntlet-sdd`, else `$HARNESS_SOURCE`), on macOS `chflags nohidden` on
+  the tool's `.pth` files, smoke test `gauntlet version`, then
+  `"$(uv tool dir --bin)/gauntlet" init`, exiting with its status. No
+  heredocs, no `HARNESS_BIN`, no migrations.
+- `tests/test_install_scripts.py` (8 tests): `sh`/`dash`/`bash -n`;
+  each script under 100 lines, no heredoc/here-string, no
+  `themis/`/`.claude/`/`core/` paths, ends in `init` (checked to reject
+  the old scripts); `install.sh` run against a fake `uv`: editable inside
+  a checkout, `$HARNESS_SOURCE` outside, and exit status = `init`'s.
+  Suite: 91 passed.
+- DoD demonstrated for real: copy of this repo, `env -i` shell whose PATH
+  lacks `~/.local/bin` (only `uv` exposed via a symlink, so the script
+  wouldn't re-download uv): exit 0, editable install from the copy,
+  `init` ran (2 created = the hooks a fresh clone lacks), `git status`
+  clean, `.pth` files show no `hidden` flag. Then reinstalled editable
+  from this repo.
+
+**Broken, skipped or pending**
+- `install.ps1` was not executed: no PowerShell on this machine. Only the
+  static test covers it; needs a run on Windows (or `pwsh`).
+- `install.ps1` has no `.pth` hidden-flag step (macOS-only problem) and
+  cannot fail on rtk.
+- The `uv` installer's own PATH warning shows when `~/.local/bin` is not
+  on PATH; harmless (`update-shell` fixes new shells).
+- Still open: AGENTS.md / setup-cli.md / harness-bootstrap wording, the
+  constitution amendment, sanctum-* docs cleanup (all task F); temporary
+  `task-diff-sync = "soft"`.
+
+**Current state**
+- Installing now means: run `scripts/install.sh` (or `.ps1`) from the
+  project to set up; everything else is `gauntlet init`. The old
+  installers can no longer overwrite `docs/ENGINE.md`.
+
+**Next**
+- Task F: self-description and governance (AGENTS.md, setup-cli.md,
+  harness-bootstrap skill in the scaffold, constitution v6, delete the
+  sanctum handoff docs, move the add-guardrail request to docs/backlog/,
+  `uv build` archive check).
+
 ## 2026-12-16 — task D done
 
 **Done**

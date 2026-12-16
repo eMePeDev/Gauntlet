@@ -69,7 +69,7 @@ and gets its own commit (`GR-commit-per-flow`). Until task E lands, the old
       and `git status` stays clean; the drift test passes, and fails when
       one committed wrapper is edited by hand.
 
-- [ ] **E — thin installers.** Rewrite `scripts/install.sh` and
+- [x] **E — thin installers.** Rewrite `scripts/install.sh` and
       `install.ps1` to: install uv if missing, best-effort rtk, install the
       CLI (`uv tool install --editable --force <checkout>` when run inside
       a Gauntlet checkout, else `uv tool install --force "$HARNESS_SOURCE"`),
