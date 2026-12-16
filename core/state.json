@@ -49,7 +49,7 @@
       "modules": []
     },
     "issue-sync": {
-      "phase": "planned",
+      "phase": "implement",
       "artifacts": {
         "specify": {
           "hash": "946a37a59b83ccf352d203ff5705de0558232441ec7c3290571947fba49f19fb",
@@ -61,7 +61,11 @@
         },
         "planned": {
           "hash": "30f5a45bde38d82f7e2b824a6e23e2f00e7db2aa3d686a9574d3eb9d3d1d32e0",
-          "approved": false
+          "approved": true
+        },
+        "tasks": {
+          "hash": "6084558ef6037b229f6ecc6d7788d7f8fb04be10123d2ebe246f2e377cd84a30",
+          "approved": true
         }
       },
       "modules": []
