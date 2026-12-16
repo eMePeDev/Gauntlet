@@ -57,7 +57,7 @@ for what it adds in that same commit. No test touches the network.
       exactly that line in the issue; a second sync makes no write even
       though the fake strips the trailing newline like GitHub.
 
-- [ ] **D — plan comment.** Once `planned` is approved, one comment with
+- [x] **D — plan comment.** Once `planned` is approved, one comment with
       `<!-- gauntlet:plan -->` + `plan.md`, found by its marker and edited
       in place when the plan changes; other comments never touched.
       **DoD:** tests: first sync after `planned` creates exactly one plan

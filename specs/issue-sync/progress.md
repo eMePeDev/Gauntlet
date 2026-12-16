@@ -3,6 +3,30 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `issue-sync`; update it after every implemented task.
 
+## 2026-12-16 — task D done
+
+**Done**
+- `issues.py`: `plan_comment` (marker line + plan.md once `planned` is
+  approved), `is_plan_comment` (marker must be the comment's first line,
+  so a human comment quoting it mid-text is not ours); `reconcile` fetches
+  comments only when a plan comment is wanted, then creates it or edits
+  it in place (`gh api -X PATCH … --input -`).
+- `tests/test_issue_plan_comment.py` (5): one comment on first sync,
+  edited not duplicated, human comment byte-identical, nothing before
+  approval, second sync writes nothing. Suite: 151 passed.
+- ENGINE.md: plan-comment bullet in the reconcile rules.
+
+**Broken, skipped or pending**
+- An existing plan comment is left in place if the plan later becomes
+  unapproved (e.g. re-planned): reconcile only adds/edits, as the spec says.
+
+**Current state**
+- Reconcile covers body block, label, plan comment, open/closed.
+
+**Next**
+- Task E: `specify --repo`, issue creation, `_sync_quietly` after every
+  phase command, one-warning failures that never change exit codes.
+
 ## 2026-12-16 — task C done
 
 **Done**

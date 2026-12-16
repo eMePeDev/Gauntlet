@@ -332,6 +332,10 @@ a second run sends none and a failed run is repaired by the next:
   labels are removed and missing ones created in that repository. Labels
   not starting with `phase:` are never touched. The label follows
   `feature.phase`, the most recently *generated* phase.
+- **Plan comment:** once `planned` is approved, exactly one comment whose
+  first line is `<!-- gauntlet:plan -->`, followed by `plan.md`. Created
+  when missing, edited in place when the plan changes, never duplicated;
+  nothing is posted before approval. Every other comment is never touched.
 - **State:** closed as completed when `feature.phase` is `done`, open
   otherwise (a `done` feature moved back gets its issue reopened).
 

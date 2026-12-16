@@ -19,6 +19,7 @@ from gauntlet.state import FeatureState
 BLOCK_START = "<!-- gauntlet:start -->"
 BLOCK_END = "<!-- gauntlet:end -->"
 BLOCK_SEPARATOR = "\n\n---\n\n"
+PLAN_MARKER = "<!-- gauntlet:plan -->"
 
 # A marker counts only alone on its own line, so a document that merely
 # mentions one (e.g. inside backticks) cannot open or close the block.
@@ -33,6 +34,7 @@ class DesiredIssue:
     label: str
     closed: bool
     block: str
+    plan_comment: str | None
 
 
 @dataclass
@@ -114,11 +116,26 @@ def merge_block(existing: str, content: str) -> tuple[str, str | None]:
     return existing + BLOCK_SEPARATOR + block, warning + "appended a fresh block below them"
 
 
+def plan_comment(root: Path, feature: FeatureState) -> str | None:
+    """The plan comment's body once `planned` is approved, else None (post nothing)."""
+    planned = feature.artifacts.get("planned")
+    plan_path = root / SPECS_DIR / feature.feature_id / "plan.md"
+    if planned is None or not planned.approved or not plan_path.exists():
+        return None
+    return f"{PLAN_MARKER}\n{plan_path.read_text(encoding='utf-8').rstrip()}"
+
+
+def is_plan_comment(body: str) -> bool:
+    lines = body.replace("\r\n", "\n").split("\n", 1)
+    return lines[0].strip() == PLAN_MARKER
+
+
 def desired_issue(root: Path, feature: FeatureState) -> DesiredIssue:
     return DesiredIssue(
         label=phase_label(feature.phase),
         closed=feature.phase == "done",
         block=block_content(root, feature),
+        plan_comment=plan_comment(root, feature),
     )
 
 
@@ -148,6 +165,15 @@ def reconcile(client: GhClient, root: Path, feature: FeatureState) -> ReconcileR
             client.ensure_labels(ref.repo, add)
         client.set_labels(ref, add, remove)
         writes.append(f"{ref}: label {desired.label}" + (f" (removed {', '.join(remove)})" if remove else ""))
+
+    if desired.plan_comment is not None:
+        existing = [c for c in client.issue_comments(ref) if is_plan_comment(c["body"])]
+        if not existing:
+            client.create_comment(ref, desired.plan_comment)
+            writes.append(f"{ref}: plan comment posted")
+        elif normalize(existing[0]["body"]) != normalize(desired.plan_comment):
+            client.edit_comment(ref.repo, existing[0]["id"], desired.plan_comment)
+            writes.append(f"{ref}: plan comment updated")
 
     is_closed = issue["state"].upper() == "CLOSED"
     if desired.closed and not is_closed:
