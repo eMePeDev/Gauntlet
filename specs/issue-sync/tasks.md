@@ -8,7 +8,7 @@ an independently demonstrable vertical slice (`GR-mvp-sized-tasks`), gets its
 own commit (`GR-commit-per-flow`), and updates the `docs/ENGINE.md` paragraph
 for what it adds in that same commit. No test touches the network.
 
-- [ ] **A — `gauntlet done` terminal phase.** Add `"done"` to
+- [x] **A — `gauntlet done` terminal phase.** Add `"done"` to
       `PHASE_ORDER`; `run_done` in `phases.py` and `gauntlet done
       <feature-id> [--path]` in `cli.py`: precondition `feature.phase ==
       "implement"`, every `- [ ]` in `tasks.md` checked, and

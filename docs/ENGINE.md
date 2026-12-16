@@ -54,17 +54,19 @@ One JSON file, created on first write, holds the whole lifecycle state:
 
 - `charter` is null until `charter` writes the constitution once.
 - Each feature's `artifacts` map has one entry per phase that has been
-  *generated* (`specify`, `refined`, `planned`, `tasks`; `implement` never
-  gets an artifact entry, only `feature.phase` changes) — `hash` is the
+  *generated* (`specify`, `refined`, `planned`, `tasks`; `implement` and
+  `done` never get an artifact entry, only `feature.phase` changes) — `hash` is the
   sha256 of that phase's generated file content, `approved` starts `false`
   and is flipped only by an explicit approval action, never by generation
   itself or by an agent's own judgment.
 - `feature.phase` is simply the most recent phase generated for that
   feature (used for display and by the `task-diff-sync` gate below).
-- Phase order is fixed: `specify → refined → planned → tasks → implement`.
-  Starting phase *P* requires the *previous* phase in that order to have
-  `approved: true` — except `specify`, which has no predecessor. Violating
-  this must be a hard error (exit 1), not a warning.
+- Phase order is fixed: `specify → refined → planned → tasks → implement
+  → done`. Starting phase *P* requires the *previous* phase in that order
+  to have `approved: true` — except `specify`, which has no predecessor,
+  and `done`, whose precondition is `feature.phase == "implement"` (see
+  `gauntlet done`). Violating this must be a hard error (exit 1), not a
+  warning. `done` is terminal.
 
 ## Directory layout this engine reads/writes
 
@@ -256,6 +258,26 @@ Precondition: `tasks` artifact must be `approved: true`. Sets
 `feature.phase = "implement"` in state (no file written, no new artifact
 entry — this phase has no generated document, just the checked-off task
 files themselves).
+
+### `gauntlet done <feature-id>`
+
+Finishes a feature. Preconditions, checked in this order, each refusing
+with exit 1 and no state change:
+
+1. `feature.phase == "implement"` — otherwise name the current phase and
+   `gauntlet approve <feature-id>`.
+2. `specs/<feature-id>/tasks.md` exists and has no `- [ ]` line left —
+   otherwise list every unchecked line.
+3. `gauntlet verdict --stage ci` passes — otherwise list its `[BLOCK]`
+   lines.
+
+On success sets `feature.phase = "done"` (no artifact entry) and prints
+`'<feature-id>' is done.` The verdict judges only this repository and only
+the current range (`@{u}...HEAD`, falling back as `verdict` does): with
+nothing unpushed most gates have no changes to judge, so `done` means
+"every task checked and no blocking gate now", not a full re-audit. A
+`done` feature is no longer in `implement`, so `task-diff-sync` ignores
+it.
 
 ### `gauntlet verdict [--stage precommit|prepush|ci] [--json]`
 

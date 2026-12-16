@@ -12,7 +12,7 @@ from pathlib import Path
 
 import typer
 
-from gauntlet.phases import run_implement, run_plan, run_refine, run_specify, run_tasks
+from gauntlet.phases import run_done, run_implement, run_plan, run_refine, run_specify, run_tasks
 from gauntlet.scaffolding import apply_scaffold
 from gauntlet.state import FeatureState, ProjectState
 from gauntlet.verdict import format_human, format_json, run_verdict, verdict_passed
@@ -174,6 +174,20 @@ def implement(
         raise typer.Exit(code=1)
     run_implement(root, feature_id)
     typer.echo(f"'{feature_id}' is now in the implement phase.")
+
+
+@app.command()
+def done(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Finish a feature: every task checked and the ci verdict passing."""
+    root = _root(path)
+    problems = run_done(root, feature_id)
+    if problems:
+        typer.echo("\n".join(problems))
+        raise typer.Exit(code=1)
+    typer.echo(f"'{feature_id}' is done.")
 
 
 @app.command()

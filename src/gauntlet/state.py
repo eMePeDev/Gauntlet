@@ -15,7 +15,7 @@ from pathlib import Path
 
 from gauntlet.layout import CORE_DIR
 
-PHASE_ORDER = ["specify", "refined", "planned", "tasks", "implement"]
+PHASE_ORDER = ["specify", "refined", "planned", "tasks", "implement", "done"]
 
 # The command that approves a given phase — not always the phase's own name
 # ("tasks" is approved by running `approve`, not `tasks` again).
