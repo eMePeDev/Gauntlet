@@ -82,7 +82,7 @@ for what it adds in that same commit. No test touches the network.
       `phase:implement` with the checklist; `gauntlet verdict` makes no
       `gh` call (empty log).
 
-- [ ] **F — `specify --from-issue`.** `render_spec_from_issue` in
+- [x] **F — `specify --from-issue`.** `render_spec_from_issue` in
       `templates.py` (issue title as Summary + `Imported from
       <owner>/<name>#<n>.`, original body blockquoted under `## Source
       issue`, the other sections with their usual clarification markers)

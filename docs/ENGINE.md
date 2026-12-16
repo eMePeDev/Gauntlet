@@ -178,6 +178,41 @@ where the feature's issue is created (see "Automatic issue sync"). Writes
 Then records the `specify` artifact (hash of the file just written,
 `approved: false`) in `core/state.json`.
 
+#### `gauntlet specify <feature-id> --from-issue <ref>`
+
+Starts a spec from an existing GitHub issue (`<ref>` as for `gauntlet
+link`). Takes neither a description nor `--repo`. Exits 1, writing
+nothing, when the ref does not resolve, `specs/<feature-id>/spec.md`
+already exists (importing never overwrites a spec), the issue is linked
+to another feature, or it cannot be read. Reading is allowed with
+`[github] issues = false`, since the user named the issue. Otherwise it
+writes:
+
+```markdown
+# Feature Specification: <feature-id>
+
+**Status:** draft
+**Created from:** `gauntlet specify --from-issue <owner>/<name>#<n>`
+
+## Summary
+
+<issue title>
+
+Imported from <owner>/<name>#<n>.
+
+## User Scenarios
+… (the four sections above, each with its clarification marker) …
+
+## Source issue
+
+> <the issue body, every line prefixed with "> ">
+```
+
+The quote keeps the issue's own headings and checkboxes from reading as
+spec sections or tasks. It then records the `specify` artifact and the
+`issue` link, and — with the opt-in on — reconciles the issue, which
+appends the Gauntlet block below the issue's existing text.
+
 ### `gauntlet refine <feature-id>`
 
 No precondition. Reads `specs/<feature-id>/spec.md` (error if missing:

@@ -14,8 +14,17 @@ import typer
 
 from gauntlet.config import GauntletConfig
 from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, parse_ref, validate_repo
+from gauntlet.layout import SPECS_DIR
 from gauntlet.issues import block_content, reconcile, render_block
-from gauntlet.phases import run_done, run_implement, run_plan, run_refine, run_specify, run_tasks
+from gauntlet.phases import (
+    run_done,
+    run_implement,
+    run_plan,
+    run_refine,
+    run_specify,
+    run_specify_from_issue,
+    run_tasks,
+)
 from gauntlet.scaffolding import apply_scaffold
 from gauntlet.state import FeatureState, ProjectState
 from gauntlet.verdict import format_human, format_json, run_verdict, verdict_passed
@@ -125,13 +134,45 @@ def specify(
     feature_id: str = typer.Argument(..., help="Feature identifier, e.g. 'checkout'."),
     description: str = typer.Argument("", help="Short feature description."),
     repo: str = typer.Option(None, "--repo", help="Repository for the feature's issue, '<owner>/<name>'."),
+    from_issue: str = typer.Option(
+        None, "--from-issue", help="Start the spec from an existing issue: '<owner>/<name>#<n>', '#<n>' or '<n>'."
+    ),
     path: str = _PATH_OPTION,
 ) -> None:
     """Create or update a feature spec."""
     root = _root(path)
+    if from_issue is not None:
+        if description or repo:
+            _fail("--from-issue takes neither a description nor --repo: both come from the issue.")
+        _specify_from_issue(root, feature_id, from_issue)
+        return
     out = run_specify(root, feature_id, description)
     typer.echo(f"Wrote {out}")
     _sync_quietly(root, feature_id, create_in=repo, create=True, description=description)
+
+
+def _specify_from_issue(root: Path, feature_id: str, ref_text: str) -> None:
+    config = GauntletConfig.load(root)
+    try:
+        ref = parse_ref(ref_text, config.github_repo)
+    except GithubConfigError as exc:
+        _fail(str(exc))
+    spec_path = root / SPECS_DIR / feature_id / "spec.md"
+    if spec_path.exists():
+        _fail(f"{SPECS_DIR}/{feature_id}/spec.md already exists — importing never overwrites a spec.")
+    owner = ProjectState.load(root).feature_for_issue(ref)
+    if owner is not None:
+        _fail(f"{ref} is already linked to feature '{owner}'.")
+    try:
+        issue = GhClient(root).view_issue(ref)  # an explicit read: allowed with the opt-in off
+    except GhError as exc:
+        _fail(f"Cannot read {ref}: {exc}")
+    out = run_specify_from_issue(root, feature_id, ref, issue.get("title") or "", issue.get("body") or "")
+    typer.echo(f"Wrote {out} from {ref} and linked '{feature_id}' to it.")
+    if not config.github_issues:
+        typer.echo("[github] issues is off in themis.toml, so nothing was written to GitHub.")
+        return
+    _sync_quietly(root, feature_id)
 
 
 @app.command()

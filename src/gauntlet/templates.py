@@ -47,6 +47,51 @@ def render_spec(feature_id: str, description: str) -> str:
 """
 
 
+def _blockquote(text: str) -> str:
+    lines = text.replace("\r\n", "\n").rstrip().splitlines() or ["(the issue has no description)"]
+    return "\n".join(f"> {line}" if line.strip() else ">" for line in lines)
+
+
+def render_spec_from_issue(feature_id: str, ref: str, title: str, body: str) -> str:
+    """A spec started from an existing issue: its title as Summary, its body quoted.
+
+    The body is blockquoted under `## Source issue` so its own headings and
+    checkboxes stay inert; every other section keeps its clarification
+    marker, so `refine` drives turning the issue into a real spec.
+    """
+    return f"""# Feature Specification: {feature_id}
+
+**Status:** draft
+**Created from:** `gauntlet specify --from-issue {ref}`
+
+## Summary
+
+{title.strip()}
+
+Imported from {ref}.
+
+## User Scenarios
+
+- {_CLARIFY}: primary user scenario not yet described]
+
+## Functional Requirements
+
+- {_CLARIFY}: functional requirements not yet described]
+
+## Out of Scope
+
+- {_CLARIFY}: out-of-scope items not yet described]
+
+## Open Questions
+
+- {_CLARIFY}: list open questions here; `gauntlet refine {feature_id}` will refuse to approve while any remain]
+
+## Source issue
+
+{_blockquote(body)}
+"""
+
+
 def render_plan(feature_id: str) -> str:
     return f"""# Implementation Plan: {feature_id}
 

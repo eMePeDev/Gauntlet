@@ -4,9 +4,17 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from gauntlet.github import IssueRef
 from gauntlet.layout import SPECS_DIR
 from gauntlet.state import ProjectState
-from gauntlet.templates import CLARIFY_MARKER, render_plan, render_spec, render_tasks, write_artifact
+from gauntlet.templates import (
+    CLARIFY_MARKER,
+    render_plan,
+    render_spec,
+    render_spec_from_issue,
+    render_tasks,
+    write_artifact,
+)
 from gauntlet.verdict import format_human, run_verdict, verdict_passed
 
 
@@ -15,6 +23,20 @@ def run_specify(root: Path, feature_id: str, description: str) -> Path:
     path = root / SPECS_DIR / feature_id / "spec.md"
     write_artifact(path, content)
     ProjectState.load(root).record_artifact(feature_id, "specify", content)
+    return path
+
+
+def run_specify_from_issue(root: Path, feature_id: str, ref: IssueRef, title: str, body: str) -> Path:
+    """Write spec.md from an issue and link the feature to it. Never overwrites a spec."""
+    path = root / SPECS_DIR / feature_id / "spec.md"
+    if path.exists():
+        raise FileExistsError(f"{path.relative_to(root)} already exists — importing never overwrites a spec.")
+    content = render_spec_from_issue(feature_id, str(ref), title, body)
+    write_artifact(path, content)
+    state = ProjectState.load(root)
+    state.record_artifact(feature_id, "specify", content)
+    state.features[feature_id].issue = ref
+    state.save()
     return path
 
 

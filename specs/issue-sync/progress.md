@@ -3,6 +3,36 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `issue-sync`; update it after every implemented task.
 
+## 2026-12-16 — task F done
+
+**Done**
+- `templates.py`: `render_spec_from_issue` (title as Summary + "Imported
+  from <ref>.", the four marker sections, `## Source issue` with the body
+  blockquoted; empty bodies get a placeholder line).
+- `phases.py`: `run_specify_from_issue` (refuses to overwrite, records
+  the `specify` artifact and the link).
+- `cli.py`: `specify --from-issue <ref>`, exclusive with a description and
+  with `--repo`; refusals checked before any write (ref, existing spec,
+  linked elsewhere, unreadable issue); with the opt-in on it reconciles
+  (appends the block below the issue's text, adds the label).
+- `tests/test_specify_from_issue.py` (10). Suite: 173 passed.
+- ENGINE.md: the `--from-issue` subsection with its template.
+
+**Broken, skipped or pending**
+- An issue body that itself contains the clarification marker text would
+  carry a marker inside the quote; `refine` would then list it too.
+  Acceptable. (Note to self: never write that marker text anywhere under
+  `specs/` — the clarifications-resolved gate matches it literally, as
+  this very entry's first draft showed.)
+
+**Current state**
+- All engine work for issue-sync is in; only G (contract review,
+  wrappers, dogfood on issue #1) remains.
+
+**Next**
+- Task G. Its dogfood step publishes to the public repository and needs
+  the user's explicit go-ahead first.
+
 ## 2026-12-16 — task E done
 
 **Done**
