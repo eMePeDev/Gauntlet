@@ -11,6 +11,12 @@ require_approval = [
 ]
 
 [gates]
+# TEMPORARY (2026-12-16): `issue-sync` was approved into `implement` but by
+# design starts only after `init`'s task F, so it has no checked task yet and
+# `task-diff-sync` would block every source commit of `init`. Restore to
+# "hard" (delete this entry) in the same commit that checks off the first
+# `issue-sync` task in specs/issue-sync/tasks.md.
+task-diff-sync = "soft"
 
 [assistants]
 enabled = [
