@@ -57,7 +57,7 @@ and gets its own commit (`GR-commit-per-flow`). Until task E lands, the old
       the run warns but exits 0; a `grep` over the scaffold wrappers finds
       none of the removed subcommands.
 
-- [ ] **D — this repo consumes its own scaffold.** Run `gauntlet init` on
+- [x] **D — this repo consumes its own scaffold.** Run `gauntlet init` on
       this checkout and commit what it refreshes (the rewritten wrappers,
       mainly); this repo's constitution, `themis.toml` and guardrail prose
       come out `kept`. Replace `tests/test_install_scripts.py`'s drift

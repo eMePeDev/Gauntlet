@@ -1,15 +1,15 @@
 # This harness's CLI: what it needs to implement
 
 `gauntlet`'s own CLI is the actual spec-driven-development engine
-this team runs day to day. `scripts/install.sh`/`install.ps1` only
-scaffold structure (guardrails, constitution, git hooks) and generate the
-`.claude/commands/*.md` wrappers below — they never provide the engine
-itself. Each wrapper is prose that tells an agent to run a
-`gauntlet` subcommand; if that subcommand doesn't exist yet, the
-wrapper (and the git hooks, for `verdict`) will fail with something like
-"command not found".
+this team runs day to day, and `gauntlet init` (below) sets a project up
+for it: guardrails, constitution, `themis.toml`, git hooks and the
+`.claude/commands/*.md` wrappers below. Each wrapper is prose that tells
+an agent to run a `gauntlet` subcommand.
 
-| Generated wrapper              | `gauntlet` subcommand it runs                         |
+This document is Gauntlet's own contract, maintained by hand in this
+repository; change it in the same commit as the behaviour it describes.
+
+| Wrapper (from `gauntlet init`) | `gauntlet` subcommand it runs                         |
 |---------------------------------|----------------------------------------------------------------|
 | `/gauntlet-specify`      | `gauntlet specify <feature-id> "<description>"`         |
 | `/gauntlet-refine`       | `gauntlet refine <feature-id>` / `refined <feature-id>` |
@@ -21,18 +21,14 @@ wrapper (and the git hooks, for `verdict`) will fail with something like
 ## Independence
 
 **This project must never depend on Sanctum as a package or library.**
-Sanctum's only contact with this harness is `scripts/install.sh`/
-`install.ps1` themselves — generated once (and re-generated on demand) by
-Sanctum's `sanctum-deploy` skill, delivered as plain files with no import
-or runtime tie back to Sanctum. From the moment those files land here,
-this harness is expected to stand on its own: its engine, its
-dependencies, its release process, independent of Sanctum's own repo or
-package ever being reachable again.
+Sanctum seeded this harness once (its `sanctum-deploy` skill generated the
+first install scripts and this document); since then Gauntlet owns its
+engine, its scaffolding and this contract. Improvements to Sanctum's
+defaults reach Gauntlet only as ordinary, reviewed changes made here, never
+as a regeneration that overwrites files.
 
-The contract below is everything needed to build that engine without ever
-reading Sanctum's source — it's the same behavior `src/sanctum/phases/`
-and `src/sanctum/verdict/` implement in Sanctum's own reference build,
-written out in full so this harness doesn't need to go look.
+The contract below is everything needed to build the engine without ever
+reading Sanctum's source.
 
 ## State: `core/state.json`
 
@@ -83,6 +79,52 @@ specs/<feature-id>/
   tasks/<module>/task-NN.md  # written by `tasks`/`tasks-add`, hub mode only
   cost.md                    # append-only, written by the spec-cost-tracking skill, not this engine
 ```
+
+`gauntlet init` also writes `themis/`, `.claude/` and the git hooks; see
+below.
+
+## `gauntlet init [--path <root>] [--name <project>] [--force]`
+
+Sets a project up from the scaffold shipped inside the installed package
+(`src/gauntlet/scaffold/`). Safe to re-run at any time; it is also how a
+project picks up a newer release's managed files.
+
+Every scaffold file belongs to one ownership class, given by the scaffold
+directory it lives in:
+
+| Class | Files | Behaviour |
+|---|---|---|
+| user-owned (`scaffold/user/`) | `core/memory/constitution.md`, `themis.toml`, `themis/rules/GR-*.md` | written only when absent; an existing file is never changed |
+| managed (`scaffold/managed/`) | `themis/README.md`, `themis/rules/builtin/GR-*.yaml`, `.claude/commands/gauntlet-*.md`, `.claude/skills/*/SKILL.md`, git hooks | always brought to this release's content |
+| never touched | `core/state.json`, everything under `specs/`, project guardrails `themis/rules/GR-*.yaml` | not read or written by `init` (`specs/` is created when absent) |
+
+Scaffold paths mirror the project, except that a segment starting with
+`dot-` maps to `.` (`dot-claude/` → `.claude/`). `__PROJECT_NAME__` in
+user-owned files becomes `--name` (default: the root folder's name).
+Files are written byte-exact and only when their content differs.
+
+`.claude/settings.json` is merged, not replaced: the rtk `SessionStart`
+hook is appended only when absent, written via temp file + rename. A file
+that is not a JSON object with a well-formed `hooks.SessionStart` list is
+left byte-identical, with a warning.
+
+**Git hooks** (`pre-commit`, `pre-push`, marked `# Managed by gauntlet
+init`) are written last, into the directory git runs hooks from (`git
+rev-parse --git-path hooks`: `.git/hooks`, or `core.hooksPath`, shared by
+worktrees), with mode 0755 on POSIX. An existing hook carrying the marker
+or a legacy `# Installed by scripts/install.sh`/`install.ps1` header is
+refreshed. Any other existing hook makes `init` touch neither hook and
+fail, naming the file and `gauntlet init --force`; `--force` replaces it.
+When the root is not a git repository, or is a folder below the
+repository's root, hooks are skipped with a warning.
+
+Output: one `warning: …` line per warning, then one `<status> <path>` line
+per file (`created`, `refreshed`, `unchanged`, `kept`), then `error: …`
+lines, then `Init: N created, N refreshed, N unchanged, N kept`. Run
+inside a Gauntlet checkout whose source is not the installed package,
+`init` warns first, since managed files would be refreshed to the
+installed release. **Exit code:** `1` when a foreign hook was refused,
+`0` otherwise (warnings included).
 
 ## Phase commands
 
@@ -288,7 +330,3 @@ enabled = ["claude-code"]
 [guardrails]
 test_coverage_threshold = 80.0   # advisory only — nothing measures against it automatically
 ```
-
-Until this engine is built, the generated wrappers and git hooks above
-reference subcommands that don't exist yet — that's expected, not a bug
-in this script.
