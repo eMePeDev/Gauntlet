@@ -15,6 +15,12 @@ from pathlib import Path
 
 from gauntlet.layout import CORE_DIR
 
+PHASE_ORDER = ["specify", "refined", "planned", "tasks", "implement"]
+
+# The command that approves a given phase — not always the phase's own name
+# ("tasks" is approved by running `approve`, not `tasks` again).
+APPROVAL_COMMAND = {"refined": "refined", "planned": "planned", "tasks": "approve"}
+
 STATE_FILE = "state.json"
 
 
@@ -95,3 +101,27 @@ class ProjectState:
         feature.artifacts[phase] = ArtifactState(hash=_hash_content(content))
         feature.phase = phase
         self.save()
+
+    def approve(self, feature_id: str, phase: str) -> None:
+        self.features[feature_id].artifacts[phase].approved = True
+        self.save()
+
+    def is_approved(self, feature_id: str, phase: str) -> bool:
+        feature = self.features.get(feature_id)
+        if feature is None:
+            return False
+        artifact = feature.artifacts.get(phase)
+        return artifact is not None and artifact.approved
+
+    def previous_phase(self, phase: str) -> str | None:
+        index = PHASE_ORDER.index(phase)
+        return PHASE_ORDER[index - 1] if index > 0 else None
+
+    def can_start(self, feature_id: str, phase: str) -> tuple[bool, str]:
+        previous = self.previous_phase(phase)
+        if previous is None:
+            return True, ""
+        if self.is_approved(feature_id, previous):
+            return True, ""
+        command = APPROVAL_COMMAND.get(previous, previous)
+        return False, f"Run `gauntlet {command} {feature_id}` first."

@@ -23,7 +23,7 @@ never bundle two tasks into one commit or split one task across several.
       `NEEDS-CLARIFICATION`), and `core/state.json` records a `specify`
       artifact for `demo`. A test exercises this against a temp directory.
 
-- [ ] **B — `refine`/`refined`/`plan`/`planned` work end-to-end, with
+- [x] **B — `refine`/`refined`/`plan`/`planned` work end-to-end, with
       phase-order enforcement.** Extend `state.py` with `approve`,
       `is_approved`, `previous_phase`, `can_start` (returns `(ok,
       reason)`, `PHASE_ORDER = ["specify", "refined", "planned", "tasks",

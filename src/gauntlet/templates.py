@@ -45,3 +45,22 @@ def render_spec(feature_id: str, description: str) -> str:
 
 - {_CLARIFY}: list open questions here; `gauntlet refine {feature_id}` will refuse to approve while any remain]
 """
+
+
+def render_plan(feature_id: str) -> str:
+    return f"""# Implementation Plan: {feature_id}
+
+**Depends on:** `specs/{feature_id}/spec.md` (must be refined and approved)
+
+## Approach
+
+{_CLARIFY}: describe the technical approach]
+
+## Affected areas
+
+{_CLARIFY}: list files/modules this touches]
+
+## Risks
+
+{_CLARIFY}: list risks and mitigations]
+"""

@@ -12,7 +12,8 @@ from pathlib import Path
 
 import typer
 
-from gauntlet.phases import run_specify
+from gauntlet.phases import run_plan, run_refine, run_specify
+from gauntlet.state import FeatureState, ProjectState
 
 app = typer.Typer(
     help="Gauntlet — spec-driven-development engine with hard-enforced guardrails.",
@@ -41,6 +42,71 @@ def specify(
     """Create or update a feature spec."""
     out = run_specify(_root(path), feature_id, description)
     typer.echo(f"Wrote {out}")
+
+
+@app.command()
+def refine(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Check a spec for unresolved [NEEDS CLARIFICATION] markers."""
+    remaining, spec_path = run_refine(_root(path), feature_id)
+    if remaining:
+        typer.echo(f"{spec_path} still has unresolved markers:")
+        for line in remaining:
+            typer.echo(f"  {line}")
+        raise typer.Exit(code=1)
+    typer.echo(f"{spec_path} is clean — no [NEEDS CLARIFICATION] markers remain.")
+
+
+@app.command()
+def refined(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Approve a clean spec and generate the plan."""
+    root = _root(path)
+    remaining, spec_path = run_refine(root, feature_id)
+    if remaining:
+        typer.echo(f"{spec_path} still has unresolved markers:")
+        for line in remaining:
+            typer.echo(f"  {line}")
+        raise typer.Exit(code=1)
+    state = ProjectState.load(root)
+    state.approve(feature_id, "refined")
+    out = run_plan(root, feature_id)
+    typer.echo(f"Approved 'refined'. Wrote {out}")
+
+
+@app.command()
+def plan(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """(Re)generate the implementation plan."""
+    root = _root(path)
+    ok, reason = ProjectState.load(root).can_start(feature_id, "planned")
+    if not ok:
+        typer.echo(reason)
+        raise typer.Exit(code=1)
+    out = run_plan(root, feature_id)
+    typer.echo(f"Wrote {out}")
+
+
+@app.command()
+def planned(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Approve the plan."""
+    root = _root(path)
+    state = ProjectState.load(root)
+    feature = state.features.get(feature_id, FeatureState(feature_id=feature_id))
+    if "planned" not in feature.artifacts:
+        typer.echo(f"No plan recorded for '{feature_id}' — run `gauntlet plan {feature_id}` first.")
+        raise typer.Exit(code=1)
+    state.approve(feature_id, "planned")
+    typer.echo("Approved 'planned'.")
 
 
 if __name__ == "__main__":
