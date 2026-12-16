@@ -10,7 +10,7 @@ wasn't before. Per `GR-commit-per-flow`, each task gets its own commit —
 commit A once it's done and demonstrated, before starting B, and so on;
 never bundle two tasks into one commit or split one task across several.
 
-- [ ] **A — `specify` works end-to-end.** Add `src/gauntlet/layout.py`
+- [x] **A — `specify` works end-to-end.** Add `src/gauntlet/layout.py`
       (`CORE_DIR`, `SPECS_DIR`, `GUARDRAILS_DIR`), `state.py`
       (`ProjectState`/`FeatureState`/`ArtifactState` dataclasses,
       `load`/`save`/`record_artifact` only — `approve`/`can_start` land in

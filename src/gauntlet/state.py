@@ -1,0 +1,97 @@
+"""Phase state machine for the project this CLI is run against.
+
+State lives at ``core/state.json``. It tracks, per feature, which phase
+artifacts have been generated and which have been explicitly approved —
+approval is a deliberate action, never inferred from generation. See
+docs/ENGINE.md for the full contract (JSON schema, phase order).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from gauntlet.layout import CORE_DIR
+
+STATE_FILE = "state.json"
+
+
+def _hash_content(content: str) -> str:
+    return hashlib.sha256(content.encode("utf-8")).hexdigest()
+
+
+@dataclass
+class ArtifactState:
+    hash: str
+    approved: bool = False
+
+    def to_dict(self) -> dict:
+        return {"hash": self.hash, "approved": self.approved}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "ArtifactState":
+        return cls(hash=data["hash"], approved=data.get("approved", False))
+
+
+@dataclass
+class FeatureState:
+    feature_id: str
+    phase: str | None = None
+    artifacts: dict[str, ArtifactState] = field(default_factory=dict)
+    modules: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict:
+        return {
+            "phase": self.phase,
+            "artifacts": {k: v.to_dict() for k, v in self.artifacts.items()},
+            "modules": self.modules,
+        }
+
+    @classmethod
+    def from_dict(cls, feature_id: str, data: dict) -> "FeatureState":
+        artifacts = {k: ArtifactState.from_dict(v) for k, v in data.get("artifacts", {}).items()}
+        return cls(
+            feature_id=feature_id,
+            phase=data.get("phase"),
+            artifacts=artifacts,
+            modules=list(data.get("modules", [])),
+        )
+
+
+@dataclass
+class ProjectState:
+    root: Path
+    charter: ArtifactState | None = None
+    features: dict[str, FeatureState] = field(default_factory=dict)
+
+    @property
+    def state_path(self) -> Path:
+        return self.root / CORE_DIR / STATE_FILE
+
+    @classmethod
+    def load(cls, root: Path) -> "ProjectState":
+        path = root / CORE_DIR / STATE_FILE
+        if not path.exists():
+            return cls(root=root)
+        data = json.loads(path.read_text(encoding="utf-8"))
+        charter = ArtifactState.from_dict(data["charter"]) if data.get("charter") else None
+        features = {
+            fid: FeatureState.from_dict(fid, fdata) for fid, fdata in data.get("features", {}).items()
+        }
+        return cls(root=root, charter=charter, features=features)
+
+    def save(self) -> None:
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        data = {
+            "charter": self.charter.to_dict() if self.charter else None,
+            "features": {fid: f.to_dict() for fid, f in self.features.items()},
+        }
+        self.state_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    def record_artifact(self, feature_id: str, phase: str, content: str) -> None:
+        feature = self.features.setdefault(feature_id, FeatureState(feature_id=feature_id))
+        feature.artifacts[phase] = ArtifactState(hash=_hash_content(content))
+        feature.phase = phase
+        self.save()
