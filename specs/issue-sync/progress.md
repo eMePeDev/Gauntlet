@@ -3,6 +3,37 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `issue-sync`; update it after every implemented task.
 
+## 2026-12-16 — task C done
+
+**Done**
+- `issues.py`: `block_content` (spec.md + `## Tasks` mirror once `tasks`
+  is approved), `merge_block` (create / append after `---` / replace
+  inside / re-append; damaged markers → warning, reuse the last complete
+  pair that ends the body or append a fresh one, so the body never grows
+  sync after sync), `normalize` (CRLF, trailing whitespace) for the
+  comparison; `reconcile` now edits the body first and returns
+  `ReconcileResult(writes, warnings)`; `link`/`sync` print the warnings.
+- Markers count only alone on their own line: this feature's own spec
+  mentions them inside backticks, which would otherwise break its block.
+  Content lines that are exactly a marker are backticked.
+- Decision beyond the plan: the `## Tasks` mirror keeps each checkbox with
+  its bold title only (this repo's task lines wrap mid-sentence, so a
+  "whole line" mirror would end mid-sentence). Documented in ENGINE.md.
+- `tests/test_issue_block.py` (16). Suite: 146 passed. ENGINE.md: the
+  body-block bullet in the reconcile rules.
+
+**Broken, skipped or pending**
+- Real GitHub may normalise more than the trailing newline (e.g. trailing
+  spaces on lines); the dogfood's "second sync writes nothing" check in G
+  is the guard.
+
+**Current state**
+- Reconcile covers body block, label and open/closed.
+
+**Next**
+- Task D: the plan comment (`<!-- gauntlet:plan -->`), created once and
+  edited in place.
+
 ## 2026-12-16 — task B done
 
 **Done**

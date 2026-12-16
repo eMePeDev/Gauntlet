@@ -230,8 +230,11 @@ def link(
         typer.echo("[github] issues is off in themis.toml, so nothing was written to GitHub.")
         return
     try:
-        for line in reconcile(client, root, feature):
+        result = reconcile(client, root, feature)
+        for line in result.writes:
             typer.echo(line)
+        for line in result.warnings:
+            typer.echo(f"warning: {line}", err=True)
     except GhError as exc:
         typer.echo(
             f"warning: {issue_ref} was not updated ({exc}); "
@@ -265,14 +268,16 @@ def sync(
     failed = False
     for feature in features:
         try:
-            writes = reconcile(client, root, feature)
+            result = reconcile(client, root, feature)
         except GhError as exc:
             typer.echo(f"error: '{feature.feature_id}' ({feature.issue}): {exc}", err=True)
             failed = True
             continue
-        for line in writes:
+        for line in result.warnings:
+            typer.echo(f"warning: {line}", err=True)
+        for line in result.writes:
             typer.echo(line)
-        if not writes:
+        if not result.writes:
             typer.echo(f"{feature.issue}: up to date")
     if failed:
         raise typer.Exit(code=1)

@@ -313,6 +313,21 @@ is off, when the named feature is not linked, or when any reconcile fails
 Reconcile reads the issue once and sends only the writes that differ, so
 a second run sends none and a failed run is repaired by the next:
 
+- **Body block:** Gauntlet owns exactly one region of the issue body,
+  between the lines `<!-- gauntlet:start -->` and `<!-- gauntlet:end -->`
+  (a marker counts only alone on its own line). It holds
+  `specs/<feature-id>/spec.md` followed — once `tasks` is approved — by
+  `## Tasks`, one line per checkbox of `tasks.md` (the checkbox and its
+  bold title, or the whole first line when there is no bold title).
+  Content lines that are exactly a marker are wrapped in backticks.
+  Without markers the block is appended below the existing text after a
+  `---` rule (or is the whole body when it is empty); with one pair only
+  the text between them is replaced. Text outside the block is never
+  changed. Damaged markers (missing, duplicated, out of order) are not
+  guessed at: the last complete pair ending the body is reused if there
+  is one, otherwise a fresh block is appended, and a warning asks a person
+  to clean up. Bodies are compared with CRLF→LF and trailing whitespace
+  removed, since GitHub drops a body's final newline.
 - **Label:** exactly one `phase:<feature.phase>` label; other `phase:*`
   labels are removed and missing ones created in that repository. Labels
   not starting with `phase:` are never touched. The label follows

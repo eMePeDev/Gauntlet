@@ -44,7 +44,7 @@ for what it adds in that same commit. No test touches the network.
       a malformed `[github] repo` exits 1 naming the key; existing
       `core/state.json` files load and save without diff.
 
-- [ ] **C — the Gauntlet body block with the task checklist.**
+- [x] **C — the Gauntlet body block with the task checklist.**
       `block_content` and `merge_block` in `issues.py` (markers
       `<!-- gauntlet:start -->`/`end`, append below existing text after a
       rule, replace only inside the markers, re-append if deleted,
