@@ -50,7 +50,7 @@ never bundle two tasks into one commit or split one task across several.
       refine -> refined -> plan -> planned -> tasks -> approve chain on
       one temp dir, asserting every artifact file and state transition.
 
-- [ ] **D — rule pack loading.** Add `src/gauntlet/rules.py`
+- [x] **D — rule pack loading.** Add `src/gauntlet/rules.py`
       (`RuleDefinition` dataclass with `applies_to: dict | None = None`;
       `load_rule_packs(root)` reading `themis/rules/builtin/*.yaml` then
       `themis/rules/*.yaml`, later id wins). Add `pyyaml>=6.0` to
