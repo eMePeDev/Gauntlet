@@ -6,7 +6,7 @@ from pathlib import Path
 
 from gauntlet.layout import SPECS_DIR
 from gauntlet.state import ProjectState
-from gauntlet.templates import CLARIFY_MARKER, render_plan, render_spec, write_artifact
+from gauntlet.templates import CLARIFY_MARKER, render_plan, render_spec, render_tasks, write_artifact
 
 
 def run_specify(root: Path, feature_id: str, description: str) -> Path:
@@ -35,3 +35,17 @@ def run_plan(root: Path, feature_id: str) -> Path:
     write_artifact(path, content)
     ProjectState.load(root).record_artifact(feature_id, "planned", content)
     return path
+
+
+def run_tasks(root: Path, feature_id: str) -> Path:
+    content = render_tasks(feature_id)
+    path = root / SPECS_DIR / feature_id / "tasks.md"
+    write_artifact(path, content)
+    ProjectState.load(root).record_artifact(feature_id, "tasks", content)
+    return path
+
+
+def run_implement(root: Path, feature_id: str) -> None:
+    state = ProjectState.load(root)
+    state.features[feature_id].phase = "implement"
+    state.save()

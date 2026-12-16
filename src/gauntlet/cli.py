@@ -12,7 +12,7 @@ from pathlib import Path
 
 import typer
 
-from gauntlet.phases import run_plan, run_refine, run_specify
+from gauntlet.phases import run_implement, run_plan, run_refine, run_specify, run_tasks
 from gauntlet.state import FeatureState, ProjectState
 
 app = typer.Typer(
@@ -98,7 +98,7 @@ def planned(
     feature_id: str = typer.Argument(...),
     path: str = _PATH_OPTION,
 ) -> None:
-    """Approve the plan."""
+    """Approve the plan and generate the task breakdown."""
     root = _root(path)
     state = ProjectState.load(root)
     feature = state.features.get(feature_id, FeatureState(feature_id=feature_id))
@@ -106,7 +106,55 @@ def planned(
         typer.echo(f"No plan recorded for '{feature_id}' — run `gauntlet plan {feature_id}` first.")
         raise typer.Exit(code=1)
     state.approve(feature_id, "planned")
-    typer.echo("Approved 'planned'.")
+    out = run_tasks(root, feature_id)
+    typer.echo(f"Approved 'planned'. Wrote {out}")
+
+
+@app.command()
+def tasks(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """(Re)generate the task breakdown."""
+    root = _root(path)
+    ok, reason = ProjectState.load(root).can_start(feature_id, "tasks")
+    if not ok:
+        typer.echo(reason)
+        raise typer.Exit(code=1)
+    out = run_tasks(root, feature_id)
+    typer.echo(f"Wrote {out}")
+
+
+@app.command()
+def approve(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Approve the task breakdown and enter the implement phase."""
+    root = _root(path)
+    state = ProjectState.load(root)
+    feature = state.features.get(feature_id, FeatureState(feature_id=feature_id))
+    if "tasks" not in feature.artifacts:
+        typer.echo(f"No tasks recorded for '{feature_id}' — run `gauntlet tasks {feature_id}` first.")
+        raise typer.Exit(code=1)
+    state.approve(feature_id, "tasks")
+    run_implement(root, feature_id)
+    typer.echo(f"Approved 'tasks'. '{feature_id}' is now in the implement phase.")
+
+
+@app.command()
+def implement(
+    feature_id: str = typer.Argument(...),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Mark a feature as entering the implement phase."""
+    root = _root(path)
+    ok, reason = ProjectState.load(root).can_start(feature_id, "implement")
+    if not ok:
+        typer.echo(reason)
+        raise typer.Exit(code=1)
+    run_implement(root, feature_id)
+    typer.echo(f"'{feature_id}' is now in the implement phase.")
 
 
 if __name__ == "__main__":

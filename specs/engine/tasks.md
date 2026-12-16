@@ -38,7 +38,7 @@ never bundle two tasks into one commit or split one task across several.
       approved is refused with a message naming `gauntlet refined
       <feature-id>`. A test covers the blocked and unblocked paths.
 
-- [ ] **C — `tasks`/`approve`/`implement` complete the lifecycle.** Add
+- [x] **C — `tasks`/`approve`/`implement` complete the lifecycle.** Add
       `render_tasks` to `templates.py`; `run_tasks`, `run_implement` to
       `phases.py`. Wire `gauntlet tasks`, `approve`, `implement` into
       `cli.py` (`approve` = approve 'tasks' then call `run_implement`,

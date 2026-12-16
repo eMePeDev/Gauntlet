@@ -64,3 +64,13 @@ def render_plan(feature_id: str) -> str:
 
 {_CLARIFY}: list risks and mitigations]
 """
+
+
+def render_tasks(feature_id: str) -> str:
+    return f"""# Tasks: {feature_id}
+
+Generated from `specs/{feature_id}/plan.md`. Check off tasks as you
+implement them — `gauntlet verdict` checks these boxes against your diff.
+
+- [ ] {_CLARIFY}: break the plan into concrete, checkable tasks]
+"""
