@@ -1,0 +1,201 @@
+"""Verdict gate logic — the 5 built-in hard gates plus rule-pack evaluators.
+
+See docs/ENGINE.md's `gauntlet verdict` section for the exact contract.
+"""
+
+from __future__ import annotations
+
+import fnmatch
+import re
+import subprocess
+from pathlib import Path
+
+import yaml
+
+from gauntlet.layout import CORE_DIR, SPECS_DIR
+from gauntlet.rules import RuleDefinition
+from gauntlet.state import ProjectState
+from gauntlet.templates import CLARIFY_MARKER
+
+_EXCLUDED_EXTENSIONS = {".md", ".toml", ".lock", ".json", ".yaml", ".yml"}
+_EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+_RANGE_CANDIDATES = ["@{u}...HEAD", "HEAD~1..HEAD"]
+
+
+def _run_git(root: Path, args: list[str]) -> str | None:
+    result = subprocess.run(
+        ["git", "-C", str(root), *args],
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout if result.returncode == 0 else None
+
+
+def changed_files(root: Path, mode: str) -> list[str]:
+    if mode == "staged":
+        output = _run_git(root, ["diff", "--cached", "--name-only"]) or ""
+        return [line for line in output.splitlines() if line]
+    for range_spec in _RANGE_CANDIDATES:
+        output = _run_git(root, ["diff", "--name-only", range_spec])
+        if output is not None:
+            return [line for line in output.splitlines() if line]
+    output = _run_git(root, ["ls-files"]) or ""
+    return [line for line in output.splitlines() if line]
+
+
+def diff_text(root: Path, mode: str) -> str:
+    if mode == "staged":
+        return _run_git(root, ["diff", "--cached"]) or ""
+    for range_spec in _RANGE_CANDIDATES:
+        output = _run_git(root, ["diff", range_spec])
+        if output is not None:
+            return output
+    return _run_git(root, ["diff", _EMPTY_TREE, "HEAD"]) or ""
+
+
+def is_source_file(path: str) -> bool:
+    p = Path(path)
+    if p.parts and p.parts[0] in ("core", ".git"):
+        return False
+    return p.suffix not in _EXCLUDED_EXTENSIONS
+
+
+def _parse_front_matter(content: str) -> dict:
+    if not content.startswith("---"):
+        return {}
+    end = content.find("\n---", 3)
+    if end == -1:
+        return {}
+    return yaml.safe_load(content[3:end]) or {}
+
+
+def gate_phase_order(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
+    files = changed_files(root, mode)
+    if not any(is_source_file(f) for f in files):
+        return True, "no source changes to check"
+    if any(state.is_approved(fid, "tasks") for fid in state.features):
+        return True, "an approved feature covers this change"
+    return (
+        False,
+        "Source changed but no feature has an approved 'tasks' phase — run "
+        "`gauntlet specify <feature-id>` and complete the phases through "
+        "`gauntlet approve <feature-id>` first.",
+    )
+
+
+def gate_clarifications_resolved(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
+    specs_dir = root / SPECS_DIR
+    offenders = []
+    if specs_dir.exists():
+        for md_path in sorted(specs_dir.rglob("*.md")):
+            if CLARIFY_MARKER in md_path.read_text(encoding="utf-8"):
+                offenders.append(str(md_path.relative_to(root)))
+    if offenders:
+        return False, f"Unresolved [NEEDS CLARIFICATION] markers remain in: {', '.join(offenders)}"
+    return True, "no unresolved [NEEDS CLARIFICATION] markers"
+
+
+def _feature_has_checked_task(root: Path, feature_id: str) -> bool:
+    tasks_path = root / SPECS_DIR / feature_id / "tasks.md"
+    if tasks_path.exists() and "- [x]" in tasks_path.read_text(encoding="utf-8"):
+        return True
+    module_dir = root / SPECS_DIR / feature_id / "tasks"
+    if module_dir.exists():
+        for task_file in module_dir.rglob("task-*.md"):
+            if "- [x]" in task_file.read_text(encoding="utf-8"):
+                return True
+    return False
+
+
+def gate_task_diff_sync(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
+    files = changed_files(root, mode)
+    if not any(is_source_file(f) for f in files):
+        return True, "no source changes to check"
+    stalled = [
+        fid
+        for fid, feature in state.features.items()
+        if feature.phase == "implement" and not _feature_has_checked_task(root, fid)
+    ]
+    if stalled:
+        return False, f"Feature(s) in implement phase with no checked-off tasks: {', '.join(stalled)}"
+    return True, "every in-progress feature has at least one checked-off task"
+
+
+def gate_constitution_compliance(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
+    constitution_path = root / CORE_DIR / "memory" / "constitution.md"
+    if not constitution_path.exists():
+        return True, "no constitution to enforce"
+    front_matter = _parse_front_matter(constitution_path.read_text(encoding="utf-8"))
+    if not front_matter.get("requires_tests"):
+        return True, "requires_tests is not set"
+    files = changed_files(root, mode)
+    if not any(is_source_file(f) for f in files):
+        return True, "no source changes to check"
+    if any("test" in f for f in files):
+        return True, "a test path changed alongside source"
+    return False, "Source changed but no changed path contains 'test' (constitution requires_tests: true)."
+
+
+_SECRET_PATTERNS = [
+    re.compile(r"AKIA[0-9A-Z]{16}"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
+    re.compile(r"(?i)(api_key|secret|token|password)\s*[:=]\s*['\"]?[A-Za-z0-9/_.\-+=]{8,}"),
+]
+
+
+def gate_secret_scan(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
+    for line in diff_text(root, mode).splitlines():
+        if not line.startswith("+") or line.startswith("+++"):
+            continue
+        if any(pattern.search(line) for pattern in _SECRET_PATTERNS):
+            return False, "A likely credential pattern was found in the diff."
+    return True, "no likely credentials found"
+
+
+def _evaluate_commit_message_pattern(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    pattern = rule.params.get("pattern", "")
+    subject = (_run_git(root, ["log", "-1", "--format=%s"]) or "").strip()
+    if pattern and not re.match(pattern, subject):
+        return False, f"Commit message {subject!r} doesn't match pattern {pattern!r}."
+    return True, "commit message matches pattern"
+
+
+def _evaluate_path_requires_companion(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    files = changed_files(root, mode)
+    trigger_globs = rule.params.get("trigger_globs", [])
+    companion_glob = rule.params.get("companion_glob", "")
+    triggered = any(fnmatch.fnmatch(f, glob) for f in files for glob in trigger_globs)
+    if not triggered:
+        return True, "no trigger paths changed"
+    if any(fnmatch.fnmatch(f, companion_glob) for f in files):
+        return True, "companion path present"
+    return False, f"Changed a trigger path but no file matched companion glob {companion_glob!r}."
+
+
+def _evaluate_diff_size_limit(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    max_lines = rule.params.get("max_changed_lines")
+    if max_lines is None:
+        return True, "no max_changed_lines configured"
+    changed_lines = sum(
+        1
+        for line in diff_text(root, mode).splitlines()
+        if (line.startswith("+") and not line.startswith("+++"))
+        or (line.startswith("-") and not line.startswith("---"))
+    )
+    if changed_lines > max_lines:
+        return False, f"Diff changes {changed_lines} lines, exceeding the limit of {max_lines}."
+    return True, f"diff changes {changed_lines} lines, within the limit"
+
+
+_RULE_EVALUATORS = {
+    "commit_message_pattern": _evaluate_commit_message_pattern,
+    "path_requires_companion": _evaluate_path_requires_companion,
+    "diff_size_limit": _evaluate_diff_size_limit,
+}
+
+
+def evaluate_rule(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    evaluator = _RULE_EVALUATORS.get(rule.kind)
+    if evaluator is None:
+        return True, f"no automated checker for rule kind {rule.kind!r}"
+    return evaluator(root, rule, mode)

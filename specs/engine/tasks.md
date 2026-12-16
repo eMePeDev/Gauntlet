@@ -63,7 +63,7 @@ never bundle two tasks into one commit or split one task across several.
       different `default_strictness`, confirms the project-local file
       wins over a same-id builtin.
 
-- [ ] **E — `verdict` works, unconditionally, and the installed git hooks
+- [x] **E — `verdict` works, unconditionally, and the installed git hooks
       stop failing.** Add `src/gauntlet/config.py` (`GauntletConfig`:
       `gate_overrides`, `test_coverage_threshold`; `load`/`save` against
       `themis.toml` via `tomllib`/`tomli_w`), `gates.py`

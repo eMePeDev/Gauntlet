@@ -14,6 +14,7 @@ import typer
 
 from gauntlet.phases import run_implement, run_plan, run_refine, run_specify, run_tasks
 from gauntlet.state import FeatureState, ProjectState
+from gauntlet.verdict import format_human, format_json, run_verdict, verdict_passed
 
 app = typer.Typer(
     help="Gauntlet — spec-driven-development engine with hard-enforced guardrails.",
@@ -155,6 +156,20 @@ def implement(
         raise typer.Exit(code=1)
     run_implement(root, feature_id)
     typer.echo(f"'{feature_id}' is now in the implement phase.")
+
+
+@app.command()
+def verdict(
+    stage: str = typer.Option("ci", "--stage", help="precommit, prepush, or ci."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Run every guardrail gate and rule pack against the project."""
+    root = _root(path)
+    results = run_verdict(root, stage)
+    typer.echo(format_json(results) if as_json else format_human(results))
+    if not verdict_passed(results):
+        raise typer.Exit(code=1)
 
 
 if __name__ == "__main__":
