@@ -3,6 +3,48 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `issue-sync`; update it after every implemented task.
 
+## 2026-12-16 — task B done
+
+**Done**
+- `config.py`: `github_issues`/`github_repo` from `[github]`, written back
+  only when set (round-trips; unlinked configs unchanged).
+- `github.py`: `IssueRef`, `parse_ref` (`owner/name#n`, `#n`, `n`),
+  `validate_repo`/`default_repo` (lazy: a malformed `[github] repo` fails
+  only where it is needed, naming the key), `GhClient` with fully
+  targeted calls (`view_issue`, `issue_comments`, `create_issue`,
+  `edit_body`, `set_labels`, `ensure_labels` with a per-repo cache and
+  phase-label descriptions, `create_comment`, `edit_comment` via
+  `gh api -X PATCH … --input -`, `close --reason completed`, `reopen`).
+- `state.py`: optional `issue` on `FeatureState` (emitted only when set),
+  `feature_for_issue`.
+- `issues.py`: `desired_issue` + `reconcile` for the exclusive `phase:*`
+  label and open/closed state; returns one line per write.
+- `cli.py`: `gauntlet link` (read allowed with opt-in off; reconcile
+  failure = warning, link stands) and `gauntlet sync` (exit 1 when off,
+  unlinked, or any failure).
+- `tests/fake_gh.py`: script + helper; per-repo store, call log, strips
+  trailing newlines, refuses untargeted calls (exit 2), can fail or be
+  absent; the fixture's PATH excludes the real `gh`.
+- Tests: `test_issue_refs.py` (17), `test_issue_sync_cli.py` (17). Suite:
+  130 passed. ENGINE.md: `issue` in the state schema, `[github]` table
+  with the public-content and fork-permission notes, `link`/`sync` section.
+- Demonstrated with the installed CLI against the fake `gh`.
+
+**Broken, skipped or pending**
+- `link` reads the issue twice (its own check, then reconcile's read);
+  harmless, one extra call.
+- Real `gh` not exercised yet: argument shapes are checked only against
+  the fake until the dogfood in task G.
+- The `.venv`'s `.pth` files keep getting the macOS `hidden` flag back;
+  clear it before `uv run` when imports fail.
+
+**Current state**
+- Label + open/closed reconcile works for linked features via `link`/`sync`.
+
+**Next**
+- Task C: the Gauntlet body block (`block_content`, `merge_block`,
+  normalised comparison, `## Tasks` mirror) in `reconcile`.
+
 ## 2026-12-16 — task A done
 
 **Done**

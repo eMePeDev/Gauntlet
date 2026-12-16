@@ -22,7 +22,7 @@ for what it adds in that same commit. No test touches the network.
       and leaves `phase: "done"`; a `done` feature does not trip
       `task-diff-sync`. Works with no `[github]` table at all.
 
-- [ ] **B — link and sync: label and open/closed state.** Add `[github]
+- [x] **B — link and sync: label and open/closed state.** Add `[github]
       issues`/`repo` to `GauntletConfig` (round-trip, `repo` validation),
       `IssueRef` + `parse_ref`, the `issue` object on `FeatureState`
       (emitted only when set) and `feature_for_issue`, `GhClient` with

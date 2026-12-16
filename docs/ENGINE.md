@@ -46,7 +46,8 @@ One JSON file, created on first write, holds the whole lifecycle state:
         "planned": {"hash": "<sha256>", "approved": true},
         "tasks":   {"hash": "<sha256>", "approved": false}
       },
-      "modules": []
+      "modules": [],
+      "issue": {"repo": "<owner>/<name>", "number": 12}
     }
   }
 }
@@ -61,6 +62,11 @@ One JSON file, created on first write, holds the whole lifecycle state:
   itself or by an agent's own judgment.
 - `feature.phase` is simply the most recent phase generated for that
   feature (used for display and by the `task-diff-sync` gate below).
+- `issue` is optional: the GitHub issue linked to the feature (see
+  `gauntlet link`/`sync`). Absent means not linked, and it is written only
+  when set, so unlinked features serialise exactly as before. The
+  repository is stored per feature, so features can point at issues in
+  different repositories. One issue is linked to at most one feature.
 - Phase order is fixed: `specify → refined → planned → tasks → implement
   → done`. Starting phase *P* requires the *previous* phase in that order
   to have `approved: true` — except `specify`, which has no predecessor,
@@ -279,6 +285,43 @@ nothing unpushed most gates have no changes to judge, so `done` means
 `done` feature is no longer in `implement`, so `task-diff-sync` ignores
 it.
 
+### `gauntlet link <feature-id> <ref>` and `gauntlet sync [<feature-id>]`
+
+A feature can be mirrored by one GitHub issue. All GitHub access goes
+through the user's `gh` CLI and its authentication; no token is ever read
+or stored. Every call names its target explicitly (`--repo <owner>/<name>`
+on `gh issue`/`gh label`, `repos/<owner>/<name>/…` on `gh api`): the
+repository is never inferred from git remotes, because with several
+remotes `gh` silently prefers one named `upstream`.
+
+`<ref>` is `<owner>/<name>#<n>`, or `#<n>`/`<n>` resolved against
+`[github] repo` (exit 1 naming the key if it is unset or malformed).
+
+`link` exits 1 when the feature is not in state, the ref does not
+resolve, the issue cannot be read, or the issue is linked to another
+feature. Otherwise it records `issue` (replacing any previous link) and,
+with `[github] issues = true`, reconciles the issue at once; with the
+opt-in off it says nothing was written. A reconcile failure there is a
+warning: the link stands.
+
+`sync` reconciles one linked feature, or every linked feature when no id
+is given, each against its own repository, printing one line per write
+(or `<owner>/<name>#<n>: up to date`). It exits 1 when `[github] issues`
+is off, when the named feature is not linked, or when any reconcile fails
+(naming the feature, its repository and `gh`'s error).
+
+Reconcile reads the issue once and sends only the writes that differ, so
+a second run sends none and a failed run is repaired by the next:
+
+- **Label:** exactly one `phase:<feature.phase>` label; other `phase:*`
+  labels are removed and missing ones created in that repository. Labels
+  not starting with `phase:` are never touched. The label follows
+  `feature.phase`, the most recently *generated* phase.
+- **State:** closed as completed when `feature.phase` is `done`, open
+  otherwise (a `done` feature moved back gets its issue reopened).
+
+`gauntlet verdict` and the git hooks never call GitHub.
+
 ### `gauntlet verdict [--stage precommit|prepush|ci] [--json]`
 
 No feature argument — evaluates the whole project. Runs, in order:
@@ -351,4 +394,18 @@ enabled = ["claude-code"]
 
 [guardrails]
 test_coverage_threshold = 80.0   # advisory only — nothing measures against it automatically
+
+[github]                   # optional; omitted = issues off, no default repository
+issues = false             # true lets Gauntlet write to GitHub issues
+repo = "<owner>/<name>"    # optional default target for --repo and '#<n>' references
 ```
+
+`[github] issues = true` publishes each linked feature's spec, plan and
+task list to its issue's repository — public content in a public
+repository; it is off by default. With it off, the only GitHub access is
+the explicit read done by `link` (and `specify --from-issue`). `repo`, when
+present, must be `<owner>/<name>`; a command that needs it otherwise exits
+1 naming `[github] repo`. Writes need `gh` write access to the feature's
+repository: fork contributors usually lack triage rights upstream, so
+their syncs fail with a warning and a maintainer's next sync catches the
+issue up.

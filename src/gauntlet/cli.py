@@ -12,6 +12,9 @@ from pathlib import Path
 
 import typer
 
+from gauntlet.config import GauntletConfig
+from gauntlet.github import GhClient, GhError, GithubConfigError, parse_ref
+from gauntlet.issues import reconcile
 from gauntlet.phases import run_done, run_implement, run_plan, run_refine, run_specify, run_tasks
 from gauntlet.scaffolding import apply_scaffold
 from gauntlet.state import FeatureState, ProjectState
@@ -188,6 +191,91 @@ def done(
         typer.echo("\n".join(problems))
         raise typer.Exit(code=1)
     typer.echo(f"'{feature_id}' is done.")
+
+
+def _fail(message: str) -> None:
+    typer.echo(message, err=True)
+    raise typer.Exit(code=1)
+
+
+@app.command()
+def link(
+    feature_id: str = typer.Argument(...),
+    ref: str = typer.Argument(..., help="'<owner>/<name>#<n>', or '#<n>'/'<n>' with [github] repo."),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Link an existing GitHub issue to an existing feature."""
+    root = _root(path)
+    config = GauntletConfig.load(root)
+    state = ProjectState.load(root)
+    feature = state.features.get(feature_id)
+    if feature is None:
+        _fail(f"No feature '{feature_id}' — run `gauntlet specify {feature_id}` first.")
+    try:
+        issue_ref = parse_ref(ref, config.github_repo)
+    except GithubConfigError as exc:
+        _fail(str(exc))
+    client = GhClient(root)
+    try:
+        client.view_issue(issue_ref)  # an explicit read: allowed with the opt-in off
+    except GhError as exc:
+        _fail(f"Cannot read {issue_ref}: {exc}")
+    owner = state.feature_for_issue(issue_ref)
+    if owner is not None and owner != feature_id:
+        _fail(f"{issue_ref} is already linked to feature '{owner}'.")
+    feature.issue = issue_ref
+    state.save()
+    typer.echo(f"Linked '{feature_id}' to {issue_ref}.")
+    if not config.github_issues:
+        typer.echo("[github] issues is off in themis.toml, so nothing was written to GitHub.")
+        return
+    try:
+        for line in reconcile(client, root, feature):
+            typer.echo(line)
+    except GhError as exc:
+        typer.echo(
+            f"warning: {issue_ref} was not updated ({exc}); "
+            f"run `gauntlet sync {feature_id}` to catch up.",
+            err=True,
+        )
+
+
+@app.command()
+def sync(
+    feature_id: str = typer.Argument(None, help="Feature to sync (default: every linked feature)."),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Bring linked GitHub issues in line with the repository."""
+    root = _root(path)
+    config = GauntletConfig.load(root)
+    if not config.github_issues:
+        _fail("[github] issues is off in themis.toml — set `issues = true` under [github] to sync.")
+    state = ProjectState.load(root)
+    if feature_id is not None:
+        feature = state.features.get(feature_id)
+        if feature is None or feature.issue is None:
+            _fail(f"'{feature_id}' is not linked to an issue — run `gauntlet link {feature_id} <ref>`.")
+        features = [feature]
+    else:
+        features = [f for f in state.features.values() if f.issue is not None]
+        if not features:
+            typer.echo("No feature is linked to an issue.")
+            return
+    client = GhClient(root)
+    failed = False
+    for feature in features:
+        try:
+            writes = reconcile(client, root, feature)
+        except GhError as exc:
+            typer.echo(f"error: '{feature.feature_id}' ({feature.issue}): {exc}", err=True)
+            failed = True
+            continue
+        for line in writes:
+            typer.echo(line)
+        if not writes:
+            typer.echo(f"{feature.issue}: up to date")
+    if failed:
+        raise typer.Exit(code=1)
 
 
 @app.command()

@@ -13,6 +13,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from gauntlet.github import IssueRef
 from gauntlet.layout import CORE_DIR
 
 PHASE_ORDER = ["specify", "refined", "planned", "tasks", "implement", "done"]
@@ -47,13 +48,17 @@ class FeatureState:
     phase: str | None = None
     artifacts: dict[str, ArtifactState] = field(default_factory=dict)
     modules: list[str] = field(default_factory=list)
+    issue: IssueRef | None = None
 
     def to_dict(self) -> dict:
-        return {
+        data = {
             "phase": self.phase,
             "artifacts": {k: v.to_dict() for k, v in self.artifacts.items()},
             "modules": self.modules,
         }
+        if self.issue is not None:  # absent = not linked; keeps unlinked state files unchanged
+            data["issue"] = self.issue.to_dict()
+        return data
 
     @classmethod
     def from_dict(cls, feature_id: str, data: dict) -> "FeatureState":
@@ -63,6 +68,7 @@ class FeatureState:
             phase=data.get("phase"),
             artifacts=artifacts,
             modules=list(data.get("modules", [])),
+            issue=IssueRef.from_dict(data["issue"]) if data.get("issue") else None,
         )
 
 
@@ -95,6 +101,13 @@ class ProjectState:
             "features": {fid: f.to_dict() for fid, f in self.features.items()},
         }
         self.state_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    def feature_for_issue(self, ref: IssueRef) -> str | None:
+        """The feature already linked to `ref`, if any."""
+        for fid, feature in self.features.items():
+            if feature.issue == ref:
+                return fid
+        return None
 
     def record_artifact(self, feature_id: str, phase: str, content: str) -> None:
         feature = self.features.setdefault(feature_id, FeatureState(feature_id=feature_id))

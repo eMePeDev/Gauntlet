@@ -7,3 +7,4 @@
 | refine + plan (per-feature repo, import, body block) | 2026-12-16T18:19:40Z | 2026-12-16T18:22:20Z | 2m | — |
 | tasks | 2026-12-16T18:24:42Z | 2026-12-16T18:25:34Z | 0m | — |
 | implement (task A) | 2026-12-16T20:33:58Z | 2026-12-16T20:35:31Z | 1m | — |
+| implement (task B) | 2026-12-16T20:35:42Z | 2026-12-16T20:39:07Z | 3m | — |

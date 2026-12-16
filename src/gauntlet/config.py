@@ -22,6 +22,8 @@ class GauntletConfig:
     gate_overrides: dict[str, str] = field(default_factory=dict)
     assistants_enabled: list[str] = field(default_factory=lambda: list(_DEFAULT_ASSISTANTS))
     test_coverage_threshold: float = 80.0
+    github_issues: bool = False
+    github_repo: str | None = None
 
     @classmethod
     def load(cls, root: Path) -> "GauntletConfig":
@@ -33,6 +35,7 @@ class GauntletConfig:
         phases = data.get("phases", {})
         assistants = data.get("assistants", {})
         guardrails = data.get("guardrails", {})
+        github = data.get("github", {})
         return cls(
             project_name=project.get("name", "unnamed-project"),
             mode=project.get("mode", "standalone"),
@@ -40,6 +43,8 @@ class GauntletConfig:
             gate_overrides=dict(data.get("gates", {})),
             assistants_enabled=list(assistants.get("enabled", _DEFAULT_ASSISTANTS)),
             test_coverage_threshold=float(guardrails.get("test_coverage_threshold", 80.0)),
+            github_issues=bool(github.get("issues", False)),
+            github_repo=github.get("repo"),
         )
 
     def save(self, root: Path) -> None:
@@ -50,6 +55,11 @@ class GauntletConfig:
             "assistants": {"enabled": self.assistants_enabled},
             "guardrails": {"test_coverage_threshold": self.test_coverage_threshold},
         }
+        if self.github_issues or self.github_repo is not None:
+            github: dict = {"issues": self.github_issues}
+            if self.github_repo is not None:
+                github["repo"] = self.github_repo
+            data["github"] = github
         (root / CONFIG_FILE).write_bytes(tomli_w.dumps(data).encode("utf-8"))
 
     def strictness_for(self, gate_id: str, default: str) -> str:
