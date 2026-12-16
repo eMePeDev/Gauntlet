@@ -142,9 +142,10 @@ on success, `1` on any precondition failure or validation error, with a
 clear message on stderr/stdout explaining which precondition failed and
 the exact command to run to satisfy it.
 
-### `gauntlet specify <feature-id> "<description>"`
+### `gauntlet specify <feature-id> "<description>" [--repo <owner>/<name>]`
 
-No precondition (always allowed — first phase). Writes
+No precondition (always allowed — first phase). `--repo` only chooses
+where the feature's issue is created (see "Automatic issue sync"). Writes
 `specs/<feature-id>/spec.md`:
 
 ```markdown
@@ -340,6 +341,25 @@ a second run sends none and a failed run is repaired by the next:
   otherwise (a `done` feature moved back gets its issue reopened).
 
 `gauntlet verdict` and the git hooks never call GitHub.
+
+#### Automatic issue sync
+
+With `[github] issues = true`, every phase command that succeeds —
+`specify`, `refine`, `refined`, `plan`, `planned`, `tasks`, `approve`,
+`implement`, `done` — reconciles the feature's linked issue afterwards,
+printing each write. On `specify` an unlinked feature first gets an issue,
+created in `--repo`, else `[github] repo`: titled `<feature-id>: <first
+line of the description>` (just `<feature-id>` without one), with a body
+that is only the Gauntlet block; the link is recorded and the issue
+reconciled. With no target, `specify` writes the spec and warns that no
+issue was created. Other commands leave unlinked features alone.
+
+The mirror never blocks the lifecycle: any failure (no `gh`, no network,
+no permission, a malformed target) prints exactly one `warning:` line and
+the command's exit code is unchanged. A reconcile failure ends with "run
+`gauntlet sync <feature-id>` to catch up"; a failed creation says to open
+an issue and `gauntlet link` it. With the opt-in off nothing is called
+(a `--repo` given anyway is reported as ignored).
 
 ### `gauntlet verdict [--stage precommit|prepush|ci] [--json]`
 

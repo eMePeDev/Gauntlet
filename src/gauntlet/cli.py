@@ -13,8 +13,8 @@ from pathlib import Path
 import typer
 
 from gauntlet.config import GauntletConfig
-from gauntlet.github import GhClient, GhError, GithubConfigError, parse_ref
-from gauntlet.issues import reconcile
+from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, parse_ref, validate_repo
+from gauntlet.issues import block_content, reconcile, render_block
 from gauntlet.phases import run_done, run_implement, run_plan, run_refine, run_specify, run_tasks
 from gauntlet.scaffolding import apply_scaffold
 from gauntlet.state import FeatureState, ProjectState
@@ -30,6 +30,71 @@ _PATH_OPTION = typer.Option(".", "--path", help="Project root.")
 
 def _root(path: str) -> Path:
     return Path(path).resolve()
+
+
+def _warn(message: str) -> None:
+    typer.echo(f"warning: {message}", err=True)
+
+
+def _issue_title(feature_id: str, description: str) -> str:
+    first_line = description.strip().splitlines()[0].strip() if description.strip() else ""
+    return f"{feature_id}: {first_line}" if first_line else feature_id
+
+
+def _sync_quietly(root: Path, feature_id: str, create_in: str | None = None,
+                  create: bool = False, description: str = "") -> None:
+    """Mirror a phase command's result on the feature's issue; never changes the exit code.
+
+    A no-op with `[github] issues` off. On `specify` (`create=True`) an
+    unlinked feature gets a new issue in `create_in` or `[github] repo`.
+    Any failure becomes one warning.
+    """
+    config = GauntletConfig.load(root)
+    if not config.github_issues:
+        if create_in:
+            _warn("[github] issues is off in themis.toml, so --repo was ignored and no issue was created.")
+        return
+    state = ProjectState.load(root)
+    feature = state.features.get(feature_id)
+    if feature is None:
+        return
+    client = GhClient(root)
+    if feature.issue is None:
+        if not create:
+            return
+        try:
+            target = validate_repo(create_in, "--repo") if create_in else default_repo(config.github_repo)
+        except GithubConfigError as exc:
+            _warn(f"no issue was created for '{feature_id}': {exc}")
+            return
+        if target is None:
+            _warn(
+                f"no issue was created for '{feature_id}': no target repository — "
+                "pass --repo <owner>/<name> or set [github] repo in themis.toml."
+            )
+            return
+        try:
+            body = render_block(block_content(root, feature))
+            feature.issue = client.create_issue(target, _issue_title(feature_id, description), body)
+        except Exception as exc:  # never let the mirror break the lifecycle
+            _warn(
+                f"no issue was created for '{feature_id}' in {target} ({exc}); open one and run "
+                f"`gauntlet link {feature_id} {target}#<n>` to connect it."
+            )
+            return
+        state.save()
+        typer.echo(f"Created {feature.issue}")
+    elif create_in and create_in != feature.issue.repo:
+        _warn(f"'{feature_id}' is already linked to {feature.issue}; --repo {create_in} was ignored.")
+    try:
+        result = reconcile(client, root, feature)
+    except Exception as exc:  # never let the mirror break the lifecycle
+        _warn(f"{feature.issue} was not updated ({exc}); run `gauntlet sync {feature_id}` to catch up.")
+        return
+    for line in result.writes:
+        typer.echo(line)
+    for line in result.warnings:
+        _warn(line)
 
 
 @app.command()
@@ -59,11 +124,14 @@ def init(
 def specify(
     feature_id: str = typer.Argument(..., help="Feature identifier, e.g. 'checkout'."),
     description: str = typer.Argument("", help="Short feature description."),
+    repo: str = typer.Option(None, "--repo", help="Repository for the feature's issue, '<owner>/<name>'."),
     path: str = _PATH_OPTION,
 ) -> None:
     """Create or update a feature spec."""
-    out = run_specify(_root(path), feature_id, description)
+    root = _root(path)
+    out = run_specify(root, feature_id, description)
     typer.echo(f"Wrote {out}")
+    _sync_quietly(root, feature_id, create_in=repo, create=True, description=description)
 
 
 @app.command()
@@ -79,6 +147,7 @@ def refine(
             typer.echo(f"  {line}")
         raise typer.Exit(code=1)
     typer.echo(f"{spec_path} is clean — no [NEEDS CLARIFICATION] markers remain.")
+    _sync_quietly(_root(path), feature_id)
 
 
 @app.command()
@@ -98,6 +167,7 @@ def refined(
     state.approve(feature_id, "refined")
     out = run_plan(root, feature_id)
     typer.echo(f"Approved 'refined'. Wrote {out}")
+    _sync_quietly(root, feature_id)
 
 
 @app.command()
@@ -113,6 +183,7 @@ def plan(
         raise typer.Exit(code=1)
     out = run_plan(root, feature_id)
     typer.echo(f"Wrote {out}")
+    _sync_quietly(root, feature_id)
 
 
 @app.command()
@@ -130,6 +201,7 @@ def planned(
     state.approve(feature_id, "planned")
     out = run_tasks(root, feature_id)
     typer.echo(f"Approved 'planned'. Wrote {out}")
+    _sync_quietly(root, feature_id)
 
 
 @app.command()
@@ -145,6 +217,7 @@ def tasks(
         raise typer.Exit(code=1)
     out = run_tasks(root, feature_id)
     typer.echo(f"Wrote {out}")
+    _sync_quietly(root, feature_id)
 
 
 @app.command()
@@ -162,6 +235,7 @@ def approve(
     state.approve(feature_id, "tasks")
     run_implement(root, feature_id)
     typer.echo(f"Approved 'tasks'. '{feature_id}' is now in the implement phase.")
+    _sync_quietly(root, feature_id)
 
 
 @app.command()
@@ -177,6 +251,7 @@ def implement(
         raise typer.Exit(code=1)
     run_implement(root, feature_id)
     typer.echo(f"'{feature_id}' is now in the implement phase.")
+    _sync_quietly(root, feature_id)
 
 
 @app.command()
@@ -191,6 +266,7 @@ def done(
         typer.echo("\n".join(problems))
         raise typer.Exit(code=1)
     typer.echo(f"'{feature_id}' is done.")
+    _sync_quietly(root, feature_id)
 
 
 def _fail(message: str) -> None:

@@ -65,7 +65,7 @@ for what it adds in that same commit. No test touches the network.
       count unchanged); a pre-existing human comment is byte-identical
       afterwards; an unapproved plan posts nothing.
 
-- [ ] **E — auto-sync and issue creation on `specify`.** `specify --repo
+- [x] **E — auto-sync and issue creation on `specify`.** `specify --repo
       <owner>/<name>`; `_sync_quietly` after `specify`, `refine`,
       `refined`, `plan`, `planned`, `tasks`, `approve`, `implement` and
       `done`: no-op with the opt-in off, creates the issue (title

@@ -3,6 +3,39 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `issue-sync`; update it after every implemented task.
 
+## 2026-12-16 — task E done
+
+**Done**
+- `cli.py`: `specify --repo`; `_sync_quietly` called after the success
+  path of all 9 phase commands. Off → no-op (but `--repo` with the opt-in
+  off warns that it was ignored). Unlinked + `specify` → create the issue
+  (title `<id>: <first line>`, body = block) in `--repo`/`[github] repo`,
+  record the link, then reconcile; unlinked otherwise → nothing. Every
+  failure is one `warning:` line; exceptions are caught broadly so the
+  mirror can never change an exit code.
+- `tests/test_issue_autosync.py` (12): creation with `--repo` / default /
+  no target / opt-in off / malformed `--repo`; full lifecycle → issue at
+  `phase:implement` with checklist and plan comment; `done` closes;
+  `gh` absent and failing → every command exit 0 with exactly one
+  warning; creation failure → one warning; unlinked feature never synced;
+  `verdict` makes no `gh` call. Suite: 163 passed.
+- ENGINE.md: `--repo` on `specify`, "Automatic issue sync" subsection.
+
+**Broken, skipped or pending**
+- Deviation: a failed *creation* can't be caught up by `gauntlet sync`
+  (sync needs a link), so that warning says to open an issue and
+  `gauntlet link` it instead of "run `gauntlet sync`". Documented.
+- `refine` that exits 1 (markers left) still records its artifact but is
+  not synced (sync runs on success paths only).
+- `specify --repo X` on a feature already linked elsewhere warns and keeps
+  the existing link.
+
+**Current state**
+- Phase commands keep linked issues current automatically.
+
+**Next**
+- Task F: `specify --from-issue <ref>` with `render_spec_from_issue`.
+
 ## 2026-12-16 — task D done
 
 **Done**
