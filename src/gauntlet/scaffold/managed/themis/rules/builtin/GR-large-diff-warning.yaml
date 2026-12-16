@@ -1,0 +1,8 @@
+id: GR-large-diff-warning
+description: "Warn when a single change touches an unusually large number of lines."
+kind: diff_size_limit
+default_strictness: soft
+applies_to:
+  phase: [implement, commit]
+params:
+  max_changed_lines: 400

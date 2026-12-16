@@ -1,0 +1,14 @@
+id: GR-session-handoff
+description: "A feature's handoff record must be updated after each implemented chunk, independent of commit boundaries, and read before a new session starts work on it."
+kind: handoff_log_required
+default_strictness: soft
+applies_to:
+  phase: [implement]
+params:
+  update_trigger: "per_chunk"
+  decoupled_from_commit: true
+  required_fields:
+    - done
+    - broken_or_pending
+    - current_state
+    - next_step

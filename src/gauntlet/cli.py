@@ -13,6 +13,7 @@ from pathlib import Path
 import typer
 
 from gauntlet.phases import run_implement, run_plan, run_refine, run_specify, run_tasks
+from gauntlet.scaffolding import apply_scaffold
 from gauntlet.state import FeatureState, ProjectState
 from gauntlet.verdict import format_human, format_json, run_verdict, verdict_passed
 
@@ -32,6 +33,20 @@ def _root(path: str) -> Path:
 def version() -> None:
     """Report the installed version."""
     typer.echo("gauntlet 0.1.0")
+
+
+@app.command()
+def init(
+    path: str = _PATH_OPTION,
+    name: str = typer.Option(None, "--name", help="Project name (default: the root folder's name)."),
+) -> None:
+    """Set up this project for Gauntlet from the scaffold shipped with this release."""
+    root = _root(path)
+    root.mkdir(parents=True, exist_ok=True)
+    report = apply_scaffold(root, name or root.name)
+    typer.echo(report.format())
+    if not report.ok:
+        raise typer.Exit(code=1)
 
 
 @app.command()

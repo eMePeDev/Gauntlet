@@ -1,0 +1,8 @@
+id: GR-commit-format
+description: "Commit messages should follow Conventional Commits (type: summary)."
+kind: commit_message_pattern
+default_strictness: soft
+applies_to:
+  phase: [commit]
+params:
+  pattern: "^(feat|fix|docs|style|refactor|test|chore|perf|build|ci)(\\(.+\\))?: .{1,72}$"

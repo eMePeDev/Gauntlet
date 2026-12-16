@@ -7,7 +7,7 @@ Each task is an independently demonstrable vertical slice (`GR-mvp-sized-tasks`)
 and gets its own commit (`GR-commit-per-flow`). Until task E lands, the old
 `scripts/install.sh`/`install.ps1` keep working unchanged.
 
-- [ ] **A — `gauntlet init` sets up `themis/`, `core/` and `themis.toml`.**
+- [x] **A — `gauntlet init` sets up `themis/`, `core/` and `themis.toml`.**
       Add `src/gauntlet/scaffold/user/` (adopter constitution with
       `__PROJECT_NAME__`, `themis.toml` per `docs/ENGINE.md`'s schema, the 9
       builtin guardrails' `themis/rules/GR-*.md`) and

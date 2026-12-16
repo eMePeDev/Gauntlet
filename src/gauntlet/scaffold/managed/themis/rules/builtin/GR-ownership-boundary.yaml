@@ -1,0 +1,7 @@
+id: GR-ownership-boundary
+description: "Changes that belong to another module/project's ownership must be handed off via a document, not edited in place."
+kind: cross_project_change_requires_handoff
+default_strictness: soft
+params:
+  require_handoff_doc: true
+  forbid_direct_edit_outside_scope: true
