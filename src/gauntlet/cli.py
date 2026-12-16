@@ -39,11 +39,14 @@ def version() -> None:
 def init(
     path: str = _PATH_OPTION,
     name: str = typer.Option(None, "--name", help="Project name (default: the root folder's name)."),
+    force: bool = typer.Option(
+        False, "--force", help="Replace pre-commit/pre-push hooks that Gauntlet did not write."
+    ),
 ) -> None:
     """Set up this project for Gauntlet from the scaffold shipped with this release."""
     root = _root(path)
     root.mkdir(parents=True, exist_ok=True)
-    report = apply_scaffold(root, name or root.name)
+    report = apply_scaffold(root, name or root.name, force=force)
     typer.echo(report.format())
     if not report.ok:
         raise typer.Exit(code=1)

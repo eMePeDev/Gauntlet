@@ -3,6 +3,44 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `init`; update it after every implemented task.
 
+## 2026-12-16 — task B done
+
+**Done**
+- `scaffold/managed/hooks/pre-commit` and `pre-push` with the
+  `# Managed by gauntlet init` marker.
+- `scaffolding.py`: hooks are written last, into the directory git really
+  runs hooks from (`git rev-parse --git-path hooks`), so `core.hooksPath`
+  (husky's `.husky/`) and worktrees are honoured. Legacy
+  `# Installed by scripts/install.sh`/`.ps1` headers count as Gauntlet's.
+  Any other existing hook: neither hook touched, `error:` line, exit 1;
+  `--force` replaces it. No repository, or `--path` below the repository
+  root: warning, hooks skipped, exit 0. Mode 0755 on POSIX. Reuses
+  `gates._run_git`. `InitReport.ok` now derives from `errors`.
+- `gauntlet init --force`; `tests/test_init_hooks.py` (12 tests). Suite:
+  62 passed.
+- DoD demonstrated with the installed CLI on a clone of this repo carrying
+  its real legacy hooks: exit 0, both refreshed, no tracked file changed;
+  foreign pre-push → exit 1 with both hooks byte-identical; `--force` →
+  exit 0, 0755; plain folder → warning, exit 0.
+
+**Broken, skipped or pending**
+- Beyond the spec: `core.hooksPath`, worktree and subfolder handling were
+  not written in the spec/plan; added because writing to `.git/hooks`
+  blindly would install hooks git never runs. Worth a line in ENGINE.md's
+  `init` section (task D).
+- This repo's own `.git/hooks` still carry the legacy headers; refreshing
+  them is task D's dogfood.
+- Still open from task A: scaffold README wording (task F); temporary
+  `task-diff-sync = "soft"`.
+
+**Current state**
+- `gauntlet init` sets up `themis/`, `core/`, `themis.toml`, `specs/` and
+  both git hooks; no `.claude/` files yet.
+
+**Next**
+- Task C: Claude Code integration (`dot-claude/commands/` wrappers without
+  the nonexistent subcommands, settings, `merge_rtk_session_hook`).
+
 ## 2026-12-16 — task A done (`27a61c3`)
 
 **Done**

@@ -1,0 +1,3 @@
+#!/usr/bin/env sh
+# Managed by gauntlet init — re-run `gauntlet init` to refresh.
+gauntlet verdict --stage prepush

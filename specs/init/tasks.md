@@ -26,7 +26,7 @@ and gets its own commit (`GR-commit-per-flow`). Until task E lands, the old
       Gauntlet checkout with a non-editable install prints the version-skew
       warning. Tests in `tests/test_scaffolding.py` cover each of these.
 
-- [ ] **B — git hooks.** Add `scaffold/managed/hooks/pre-commit` and
+- [x] **B — git hooks.** Add `scaffold/managed/hooks/pre-commit` and
       `pre-push` (with the `# Managed by gauntlet init` marker), written
       last into `.git/hooks/` with mode 0755 on POSIX. Recognise the legacy
       `# Installed by scripts/install.sh` / `install.ps1` headers as

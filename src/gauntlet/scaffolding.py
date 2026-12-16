@@ -8,17 +8,22 @@ whose directory *is* each file's ownership class (see specs/init/spec.md FR3):
 
 Paths inside each tree mirror the target project, except that a path segment
 starting with ``dot-`` maps to ``.`` (``dot-claude/`` -> ``.claude/``), so no
-build tool or OS treats package data as hidden.
+build tool or OS treats package data as hidden, and ``managed/hooks/*`` go to
+the directory git actually runs hooks from (``git rev-parse --git-path
+hooks``: ``.git/hooks`` normally, but ``core.hooksPath`` — e.g. husky's
+``.husky/`` — and worktrees are honoured).
 """
 
 from __future__ import annotations
 
+import os
 import tomllib
 from dataclasses import dataclass, field
 from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
 
+from gauntlet.gates import _run_git
 from gauntlet.layout import SPECS_DIR
 
 USER = "user"
@@ -34,6 +39,16 @@ STATUSES = (CREATED, REFRESHED, UNCHANGED, KEPT)
 
 _PACKAGE_NAME = "gauntlet-sdd"
 
+HOOKS_DIR = "hooks"
+HOOK_MARKER = b"# Managed by gauntlet init"
+# Headers written by the old Sanctum-generated installers: hooks carrying them
+# are Gauntlet's own, so the first `init` of an existing install refreshes
+# them instead of refusing them as foreign.
+LEGACY_HOOK_HEADERS = (
+    b"# Installed by scripts/install.sh",
+    b"# Installed by scripts/install.ps1",
+)
+
 
 @dataclass(frozen=True)
 class ScaffoldFile:
@@ -46,7 +61,11 @@ class ScaffoldFile:
 class InitReport:
     entries: list[tuple[str, str]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
-    ok: bool = True
+    errors: list[str] = field(default_factory=list)
+
+    @property
+    def ok(self) -> bool:
+        return not self.errors
 
     def add(self, status: str, path: str) -> None:
         self.entries.append((status, path))
@@ -57,6 +76,7 @@ class InitReport:
     def format(self) -> str:
         lines = [f"warning: {warning}" for warning in self.warnings]
         lines += [f"{status:<9} {path}" for status, path in self.entries]
+        lines += [f"error: {error}" for error in self.errors]
         lines.append("Init: " + ", ".join(f"{self.count(s)} {s}" for s in STATUSES))
         return "\n".join(lines)
 
@@ -119,13 +139,97 @@ def version_skew_warning(root: Path) -> str | None:
     )
 
 
-def apply_scaffold(root: Path, project_name: str) -> InitReport:
+def _git(root: Path, *args: str) -> str | None:
+    """Stripped stdout of a git command run in `root`, or None if it fails.
+
+    Raises FileNotFoundError when git itself is not installed.
+    """
+    output = _run_git(root, list(args))
+    return output.strip() if output is not None else None
+
+
+def hooks_dir(root: Path) -> tuple[Path | None, str | None]:
+    """The directory git runs `root`'s hooks from, or (None, reason to skip)."""
+    try:
+        toplevel = _git(root, "rev-parse", "--show-toplevel")
+    except FileNotFoundError:
+        if (root / ".git").is_dir():
+            return root / ".git" / "hooks", None
+        return None, f"git is not installed and {root} has no .git/ — skipped git hooks."
+    if toplevel is None:
+        return None, (
+            f"{root} is not a git repository — skipped git hooks. "
+            "Run `git init`, then `gauntlet init` again."
+        )
+    if Path(toplevel).resolve() != root.resolve():
+        return None, (
+            f"{root} is inside the git repository at {toplevel}, not at its root — "
+            "skipped git hooks, since they would run the verdict from the repository root. "
+            "Run `gauntlet init` at the repository root."
+        )
+    git_path = _git(root, "rev-parse", "--git-path", "hooks")
+    return (root / git_path).resolve() if git_path else root / ".git" / "hooks", None
+
+
+def _is_gauntlet_hook(content: bytes) -> bool:
+    return HOOK_MARKER in content or any(header in content for header in LEGACY_HOOK_HEADERS)
+
+
+def _display(root: Path, path: Path) -> str:
+    try:
+        return path.relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def _is_executable(path: Path) -> bool:
+    return os.name == "nt" or os.access(path, os.X_OK)
+
+
+def _apply_hooks(root: Path, hooks: list[ScaffoldFile], force: bool, report: InitReport) -> None:
+    directory, skip_reason = hooks_dir(root)
+    if directory is None:
+        report.warnings.append(skip_reason)
+        return
+
+    targets = [(directory / hook.target.name, hook.content) for hook in hooks]
+    foreign = [
+        target for target, _ in targets
+        if target.exists() and not _is_gauntlet_hook(target.read_bytes())
+    ]
+    if foreign and not force:
+        names = ", ".join(_display(root, target) for target in foreign)
+        report.errors.append(
+            f"{names} exists and was not written by Gauntlet; left every git hook untouched. "
+            "Move its checks elsewhere, then run `gauntlet init --force` to replace it."
+        )
+        return
+
+    directory.mkdir(parents=True, exist_ok=True)
+    for target, content in targets:
+        rel = _display(root, target)
+        if target.exists() and target.read_bytes() == content and _is_executable(target):
+            report.add(UNCHANGED, rel)
+            continue
+        status = REFRESHED if target.exists() else CREATED
+        target.write_bytes(content)
+        if os.name != "nt":
+            target.chmod(0o755)
+        report.add(status, rel)
+
+
+def apply_scaffold(root: Path, project_name: str, force: bool = False) -> InitReport:
+    """Apply the scaffold to `root`. `force` only ever replaces foreign git hooks."""
     report = InitReport()
     skew = version_skew_warning(root)
     if skew:
         report.warnings.append(skew)
 
-    for scaffold_file in iter_scaffold():
+    scaffold = iter_scaffold()
+    hooks = [f for f in scaffold if f.ownership == MANAGED and f.target.parts[0] == HOOKS_DIR]
+    for scaffold_file in scaffold:
+        if scaffold_file in hooks:
+            continue
         target = root / scaffold_file.target
         content = _render(scaffold_file.content, project_name)
         rel = str(scaffold_file.target)
@@ -148,4 +252,6 @@ def apply_scaffold(root: Path, project_name: str) -> InitReport:
         specs_dir.mkdir(parents=True)
         report.add(CREATED, f"{SPECS_DIR}/")
 
+    # Last, so a refused hook never leaves the rest of the setup half-done.
+    _apply_hooks(root, hooks, force, report)
     return report
