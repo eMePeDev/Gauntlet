@@ -31,9 +31,9 @@ Flag it when a task closes and:
   architecture rules, or
 - logic was written from scratch where equivalent logic already exists
   elsewhere in the codebase (duplication instead of reuse), or
-- the task's own sensors (see `sensor-verified-done`) pass while
+- the task's own sensors (see `GR-sensor-verified-done`) pass while
   architecture/duplication were never actually checked — a green test
   suite is not proof of architectural conformance.
 
 Once the verdict engine exists, this becomes a required check step
-alongside `sensor-verified-done`, not a substitute for it.
+alongside `GR-sensor-verified-done`, not a substitute for it.

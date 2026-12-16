@@ -1,7 +1,9 @@
-id: adr-required
+id: GR-adr-required
 description: "Changes to architecture-sensitive paths should include an ADR under docs/adr/."
 kind: path_requires_companion
 default_strictness: soft
+applies_to:
+  phase: [implement]
 params:
   trigger_globs:
     - "src/**/verdict/*"

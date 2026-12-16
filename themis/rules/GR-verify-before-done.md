@@ -7,7 +7,7 @@
 Never declare a task, feature, or session "done" on impression alone.
 Before saying so:
 
-- Re-read the task's Definition of Done (see `mvp-sized-tasks`) and check
+- Re-read the task's Definition of Done (see `GR-mvp-sized-tasks`) and check
   it against what was actually implemented, item by item.
 - Run the relevant tests/build/lints and confirm they pass — don't infer
   success from having written the code.

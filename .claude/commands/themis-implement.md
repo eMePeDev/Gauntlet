@@ -1,4 +1,0 @@
----
-description: Start implementing a Sanctum feature.
----
-`sanctum approve <feature-id>` already entered the implement phase — no need to run `sanctum implement <feature-id>` separately unless state got out of sync. Before implementing each task, run `sanctum mimir check-greenfield` (greenfield -> clean architecture; brownfield -> validate clean architecture's fit before falling back to the project's established patterns) and check `test_coverage_threshold` in `themis.toml` for what 'adequate test coverage' means here, plus `atlas status` for any module it touches. Implement the checked tasks, checking each `- [ ]` box off in tasks.md as you complete it. `themis verdict` blocks the commit if source changes and task checkboxes drift apart. Apply the spec-cost-tracking skill around this phase: note the start time (and token/cost figure, best-effort) before running the command above, and append a row to specs/<feature-id>/cost.md after.

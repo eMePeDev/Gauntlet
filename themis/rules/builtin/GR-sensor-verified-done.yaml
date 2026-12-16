@@ -1,7 +1,9 @@
-id: sensor-verified-done
+id: GR-sensor-verified-done
 description: "Completion must be decided by the project's actual sensors (tests, lint, type checks) returning a pass/fail verdict, never by the agent's own reading of the code or a shallow probe."
 kind: sensor_exit_code_required
 default_strictness: soft
+applies_to:
+  phase: [testing]
 params:
   require_sensor_exit_code: true
   forbid_self_assessment_as_sole_evidence: true

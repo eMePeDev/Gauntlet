@@ -1,6 +1,6 @@
 ---
 name: spec-cost-tracking
-description: Record how much wall-clock time and how many tokens each phase of a spec's lifecycle (specify, refine, plan, tasks, implement) consumed, appending to specs/<feature-id>/cost.md. Applied automatically as part of every themis-specify/refine/plan/tasks/implement command in this harness — not meant to be invoked directly.
+description: Record how much wall-clock time and how many tokens each phase of a spec's lifecycle (specify, refine, plan, tasks, implement) consumed, appending to specs/<feature-id>/cost.md. Applied automatically as part of every gauntlet-specify/refine/plan/tasks/implement command in this harness — not meant to be invoked directly.
 ---
 
 # spec-cost-tracking — cost accounting across a spec's lifecycle
@@ -11,8 +11,8 @@ tokens each phase — and the feature overall — actually cost.
 
 ## When this runs
 
-Each `themis-specify`/`themis-refine`/`themis-plan`/`themis-tasks`/
-`themis-implement` command wraps its phase with this accounting. It is not
+Each `gauntlet-specify`/`gauntlet-refine`/`gauntlet-plan`/`gauntlet-tasks`/
+`gauntlet-implement` command wraps its phase with this accounting. It is not
 a standalone thing to invoke on its own.
 
 ## Before the phase's real work starts
