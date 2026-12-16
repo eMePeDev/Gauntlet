@@ -3,5 +3,28 @@
     "hash": "c25c2555377a4c20f423694c42950ea30e58de1bbfa72ef36de3bcbcd7f565ee",
     "approved": false
   },
-  "features": {}
+  "features": {
+    "engine": {
+      "phase": "implement",
+      "artifacts": {
+        "specify": {
+          "hash": "b990985cfe271df33cba4c715cf50d645891f79881d227587fddab18aa6c32ae",
+          "approved": false
+        },
+        "refined": {
+          "hash": "d91439b5e42a5ac7b4cdb43edbfdbaec9aa3768ec47e264a31705eda14e9ec92",
+          "approved": true
+        },
+        "planned": {
+          "hash": "0fad6aaeee55aa8a8f17b61e677b59d64136a8b7688956a78b6b9b13ba2f79c4",
+          "approved": true
+        },
+        "tasks": {
+          "hash": "d365892386c880baef1b326042da007b6785c65e316c6d8d137a2cb6e5c726b9",
+          "approved": true
+        }
+      },
+      "modules": []
+    }
+  }
 }
