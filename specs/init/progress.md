@@ -3,6 +3,44 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `init`; update it after every implemented task.
 
+## 2026-12-16 — task C done
+
+**Done**
+- `scaffold/managed/dot-claude/commands/gauntlet-{specify,refine,plan,tasks,implement}.md`
+  rewritten: no `check-greenfield`, `add-guardrail`/`add-skill`,
+  `atlas status`, "hub mode" or "Sanctum feature". Instead each wrapper
+  points to the guardrails in `themis/rules/` scoped to its phase by
+  `applies_to` (constitution: consume guardrails by tag, never by id), and
+  `implement` reads `test_coverage_threshold` from `[guardrails]`.
+- `scaffold/managed/dot-claude/skills/{spec-cost-tracking,harness-bootstrap}/SKILL.md`
+  copied verbatim from this repo.
+- `merge_rtk_session_hook` in `scaffolding.py`: the install script's merge,
+  but only writes when the hook is missing (reports `created`/`refreshed`/
+  `unchanged`), and treats a non-object top level or malformed `hooks` the
+  same as unparseable JSON: byte-identical, warning, exit 0.
+- `tests/test_init_claude.py` (6 tests). Suite: 68 passed.
+- DoD demonstrated with the installed CLI: 30 created incl. exactly the 5
+  wrappers + 2 skills + settings with the hook once; 2nd run settings
+  `unchanged` and byte-identical; broken settings byte-identical, warning,
+  exit 0; grep over the scaffold wrappers finds no removed subcommand.
+
+**Broken, skipped or pending**
+- The scaffold `harness-bootstrap` skill still mentions `atlas/` and
+  Sanctum; its rewrite is task F (plan step 7).
+- This repo's own `.claude/commands/gauntlet-*.md` are still the old
+  wording; task D's dogfood run refreshes them from the scaffold.
+  `.claude/commands/setup-cli.md` and `atlas-run.md` are not scaffold files
+  (F deletes/rewrites them).
+
+**Current state**
+- `gauntlet init` now sets up everything the spec lists: `themis/`,
+  `core/`, `themis.toml`, `specs/`, git hooks and `.claude/`.
+
+**Next**
+- Task D: run `gauntlet init` on this repo, commit what it refreshes,
+  drift test, and the `init` section of `docs/ENGINE.md` (mention
+  `core.hooksPath`/worktree/subfolder handling from task B).
+
 ## 2026-12-16 — task B done
 
 **Done**

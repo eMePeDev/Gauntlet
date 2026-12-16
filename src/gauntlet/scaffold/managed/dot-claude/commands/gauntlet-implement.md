@@ -1,0 +1,4 @@
+---
+description: Start implementing a feature.
+---
+`gauntlet approve <feature-id>` already entered the implement phase — no need to run `gauntlet implement <feature-id>` separately unless state got out of sync. Before each task, read the guardrails in `themis/rules/` scoped to the `implement` phase and follow them, and check `test_coverage_threshold` under `[guardrails]` in `themis.toml` for what 'adequate test coverage' means here. Implement the checked tasks, checking each `- [ ]` box off in tasks.md as you complete it. `gauntlet verdict` blocks the commit if source changes and task checkboxes drift apart. Apply the spec-cost-tracking skill around this phase: note the start time (and token/cost figure, best-effort) before running the command above, and append a row to specs/<feature-id>/cost.md after.

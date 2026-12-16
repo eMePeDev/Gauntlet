@@ -41,7 +41,7 @@ and gets its own commit (`GR-commit-per-flow`). Until task E lands, the old
       hooks carry the legacy header — and see it exit 0. The hook files
       ship in the same commit as their tests (`constitution-compliance`).
 
-- [ ] **C — Claude Code integration.** Add
+- [x] **C — Claude Code integration.** Add
       `scaffold/managed/dot-claude/commands/gauntlet-{specify,refine,plan,tasks,implement}.md`
       rewritten to name only subcommands that exist (no
       `check-greenfield`, `add-guardrail`/`add-skill`, `atlas status`;
