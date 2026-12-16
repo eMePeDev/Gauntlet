@@ -27,7 +27,7 @@
       "modules": []
     },
     "init": {
-      "phase": "planned",
+      "phase": "implement",
       "artifacts": {
         "specify": {
           "hash": "0810fe6a3258a986129af867bb32c0d0ac9effcaf9b0e08edccf7b45aa047fb7",
@@ -39,7 +39,11 @@
         },
         "planned": {
           "hash": "dee25445991d79b73a414f16d5f1f3fbbef91cf84c764e681e074e5f8d67e34b",
-          "approved": false
+          "approved": true
+        },
+        "tasks": {
+          "hash": "cd3d9f94839cfbccc8e13fca6207a0c2ed65bb5c34dde7e19a430393efcf3555",
+          "approved": true
         }
       },
       "modules": []
