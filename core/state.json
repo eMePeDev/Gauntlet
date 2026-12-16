@@ -25,6 +25,20 @@
         }
       },
       "modules": []
+    },
+    "init": {
+      "phase": "refined",
+      "artifacts": {
+        "specify": {
+          "hash": "0810fe6a3258a986129af867bb32c0d0ac9effcaf9b0e08edccf7b45aa047fb7",
+          "approved": false
+        },
+        "refined": {
+          "hash": "409a9f96de001a079a95c8fbd7559810863bed2121c6d9b226a9867579cf834d",
+          "approved": false
+        }
+      },
+      "modules": []
     }
   }
 }
