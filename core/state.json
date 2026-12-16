@@ -45,14 +45,18 @@
       "modules": []
     },
     "issue-sync": {
-      "phase": "refined",
+      "phase": "planned",
       "artifacts": {
         "specify": {
           "hash": "946a37a59b83ccf352d203ff5705de0558232441ec7c3290571947fba49f19fb",
           "approved": false
         },
         "refined": {
-          "hash": "7db5ba1ccde83b7793ebe569bb1b0642bb5c6c78027e52147c8e782f9c48893d",
+          "hash": "4c7eedb0827aa9bdb4077a6467e094faf3ae30cf5ed421310898ea92bf65bdde",
+          "approved": true
+        },
+        "planned": {
+          "hash": "30f5a45bde38d82f7e2b824a6e23e2f00e7db2aa3d686a9574d3eb9d3d1d32e0",
           "approved": false
         }
       },
