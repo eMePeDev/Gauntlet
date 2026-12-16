@@ -97,7 +97,7 @@ for what it adds in that same commit. No test touches the network.
       refusals leave no `specs/<id>/` and no state change; with the
       opt-in off the fake's log shows only the read.
 
-- [ ] **G — contract wrap-up, wrappers and dogfood.** Review
+- [x] **G — contract wrap-up, wrappers and dogfood.** Review
       `docs/ENGINE.md` end to end for the whole feature (explicit targets,
       the body block, reconcile semantics, exit codes, the limit that
       `done` never checks another repository's code); update the

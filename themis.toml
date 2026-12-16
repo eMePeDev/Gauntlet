@@ -22,3 +22,9 @@ test_coverage_threshold = 80.0
 
 [hub]
 workspace_root = "/Users/emepe/Documents/workspace/projetos/ia"
+
+[github]
+# Issue sync is on: every synced spec, plan and task list is published to
+# the feature's issue in this public repository.
+issues = true
+repo = "eMePeDev/Gauntlet"

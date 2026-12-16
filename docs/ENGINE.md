@@ -11,11 +11,11 @@ repository; change it in the same commit as the behaviour it describes.
 
 | Wrapper (from `gauntlet init`) | `gauntlet` subcommand it runs                         |
 |---------------------------------|----------------------------------------------------------------|
-| `/gauntlet-specify`      | `gauntlet specify <feature-id> "<description>"`         |
+| `/gauntlet-specify`      | `gauntlet specify <feature-id> "<description>"` / `--from-issue <ref>` |
 | `/gauntlet-refine`       | `gauntlet refine <feature-id>` / `refined <feature-id>` |
 | `/gauntlet-plan`         | `gauntlet plan <feature-id>` / `planned <feature-id>`   |
 | `/gauntlet-tasks`        | `gauntlet tasks <feature-id>` / `approve <feature-id>`  |
-| `/gauntlet-implement`    | `gauntlet implement <feature-id>` / `verdict`           |
+| `/gauntlet-implement`    | `gauntlet implement` / `sync` / `done <feature-id>`, `verdict` |
 | `.git/hooks/pre-commit`/`pre-push` | `gauntlet verdict --stage precommit`/`prepush`        |
 
 ## Independence
@@ -317,9 +317,12 @@ On success sets `feature.phase = "done"` (no artifact entry) and prints
 `'<feature-id>' is done.` The verdict judges only this repository and only
 the current range (`@{u}...HEAD`, falling back as `verdict` does): with
 nothing unpushed most gates have no changes to judge, so `done` means
-"every task checked and no blocking gate now", not a full re-audit. A
-`done` feature is no longer in `implement`, so `task-diff-sync` ignores
-it.
+"every task checked and no blocking gate now", not a full re-audit. When
+the feature's issue lives in another repository (where the work was
+implemented), `done` still checks only this repository: the issue's
+`phase:done` label and closing never mean that repository's build or
+tests were verified. A `done` feature is no longer in `implement`, so
+`task-diff-sync` ignores it.
 
 ### `gauntlet link <feature-id> <ref>` and `gauntlet sync [<feature-id>]`
 

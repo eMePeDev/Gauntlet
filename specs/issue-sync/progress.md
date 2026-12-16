@@ -3,6 +3,39 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `issue-sync`; update it after every implemented task.
 
+## 2026-12-16 — task G done: all issue-sync tasks (A–G) complete
+
+**Done**
+- ENGINE.md reviewed end to end: wrapper table lists `--from-issue`,
+  `sync`, `done`; `done` states that it never verifies another
+  repository's code even when the issue lives there.
+- Scaffold wrappers: `gauntlet-specify` (`--from-issue`, `--repo`) and
+  `gauntlet-implement` (`sync` after checking tasks, then `done`),
+  refreshed here with `gauntlet init`; drift test passes. Suite: 173.
+- Dogfood, with the user's go-ahead: `themis.toml` `[github] issues =
+  true`, `repo = "eMePeDev/Gauntlet"`; `gauntlet link init
+  eMePeDev/Gauntlet#1` → body block appended below the old manual copy,
+  label `phase:implement` created and applied, plan comment posted; the
+  real `gh` accepted every call. Second `gauntlet sync init` → "up to
+  date" (real GitHub normalises bodies the way the code expects).
+  `core/state.json` now records `init`'s link.
+
+**Broken, skipped or pending**
+- The old manual copy of the spec above the `---` in issue #1 is the
+  user's to delete by hand (Gauntlet never touches text outside its block).
+- `issue-sync` itself has no issue (it was specified before this
+  existed); `init` qualifies for `gauntlet done init`, which would close
+  #1 — both the user's call.
+- With issues on, every phase command in this repo now publishes linked
+  features' docs to the public repo.
+
+**Current state**
+- Feature `issue-sync` implemented end to end; still in phase `implement`.
+
+**Next**
+- User decisions: `gauntlet done init` / `gauntlet done issue-sync`, and
+  whether to link `issue-sync` to an issue.
+
 ## 2026-12-16 — task F done
 
 **Done**

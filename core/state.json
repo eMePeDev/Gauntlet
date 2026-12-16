@@ -46,7 +46,11 @@
           "approved": true
         }
       },
-      "modules": []
+      "modules": [],
+      "issue": {
+        "repo": "eMePeDev/Gauntlet",
+        "number": 1
+      }
     },
     "issue-sync": {
       "phase": "implement",
