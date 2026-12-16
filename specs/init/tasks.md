@@ -86,7 +86,7 @@ and gets its own commit (`GR-commit-per-flow`). Until task E lands, the old
       `.pth` files under the tool's `site-packages` show no `hidden` flag
       (`ls -lO`); both scripts are under 100 lines.
 
-- [ ] **F — self-description and governance.** Update `AGENTS.md` (setup
+- [x] **F — self-description and governance.** Update `AGENTS.md` (setup
       = installer or `uv tool install --editable . --force` + `gauntlet
       init`; ENGINE.md edited here like any doc; Sanctum no longer a
       source of files; managed files edited in `src/gauntlet/scaffold/`;

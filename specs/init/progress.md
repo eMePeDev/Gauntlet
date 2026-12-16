@@ -3,6 +3,53 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `init`; update it after every implemented task.
 
+## 2026-12-16 — task F done: all `init` tasks (A–F) complete
+
+**Done**
+- `AGENTS.md` rewritten: setup = installer (editable in a checkout) or
+  `uv tool install --editable . --force` + `gauntlet init`; macOS
+  `ModuleNotFoundError` troubleshooting (both `.pth` locations);
+  ENGINE.md maintained here like any doc; managed files edited in
+  `src/gauntlet/scaffold/managed/`; lifecycle + progress.md workflow.
+- `.claude/commands/setup-cli.md`: new flow, how to read `init`'s report,
+  `--force` only with the user's OK; the "keep implementing until the
+  hook passes" authorisation removed.
+- Scaffold `harness-bootstrap` skill rewritten for both a Gauntlet
+  checkout (installer) and an adopting project (`uv tool install
+  gauntlet-sdd --from git+…` + `gauntlet init`); scaffold
+  `themis/README.md` no longer says install.sh/Sanctum and drops the
+  nonexistent `sanctum themis add-guardrail`. Both refreshed here by
+  `gauntlet init`.
+- Constitution v5 → v6: principle 8 (Gauntlet owns its contract and
+  scaffolding; Sanctum at most a one-time seed), `gauntlet verdict`,
+  amendment process without `approve-charter`.
+- Deleted the three `docs/sanctum-handoff-*.md`; moved the add-guardrail
+  request to `docs/backlog/add-guardrail-command.md`, reframed as
+  Gauntlet's own backlog.
+- DoD: the stale-wording grep over `AGENTS.md core/ .claude/` finds
+  nothing; `uv build` wheel holds all 30 scaffold files (7 under
+  `dot-claude/`, both extensionless hooks); `gauntlet init` here then
+  leaves `git status` clean. Suite: 91 passed.
+
+**Broken, skipped or pending**
+- The constitution amendment is in this commit because the approved task
+  includes it; per the amendment process it still wants the user's
+  explicit approval of the wording.
+- Constitution principle 6 (Atlas) and `atlas-run.md` remain (out of this
+  spec). `themis.toml` drift (`[mimir]`, `clarified`, mode hub,
+  `[hub] workspace_root` local path) and ENGINE.md's rule-pack
+  contradiction remain open.
+- `install.ps1` never executed (no PowerShell here).
+- Temporary `task-diff-sync = "soft"` until issue-sync's first task.
+
+**Current state**
+- Feature `init` implemented end to end; every task checked. It is still
+  in phase `implement` (there is no `done` phase until issue-sync task A).
+
+**Next**
+- issue-sync task A (`gauntlet done`), in whose commit the
+  `task-diff-sync` override in `themis.toml` must be removed.
+
 ## 2026-12-16 — task E done
 
 **Done**

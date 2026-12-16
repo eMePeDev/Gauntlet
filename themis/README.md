@@ -6,10 +6,10 @@ Each guardrail exists in two paired files, alongside each other, that
 share the same id: `rules/<id>.yaml` — the machine-readable definition
 (what it checks, how strict it is by default, when it applies) — and
 `rules/<id>.md` — the human-readable version (the guardrail in prose, why
-it exists, how it's enforced today). Sanctum's own built-in guardrails
-are the one exception: their `.yaml` sits in `rules/builtin/` instead
-(always re-synced by `scripts/install.sh`, never hand-edited), while
-their `.md` sits in `rules/` alongside every project-authored guardrail's.
+it exists, how it's enforced today). The built-in guardrails are the one
+exception: their `.yaml` sits in `rules/builtin/` instead (refreshed by
+every `gauntlet init`, so never edit it here), while their `.md` sits in
+`rules/` alongside every project-authored guardrail's.
 
 Read the `.md` file to understand a guardrail; read the `.yaml` file to
 know exactly what an agent or the (future) verdict engine will evaluate.
@@ -91,14 +91,13 @@ until an automated verdict engine exists.
    plain doc.
 2. Write `rules/GR-<name>.yaml` following the schema above, with
    `id: GR-<name>` — not `rules/builtin/`, which is reserved for
-   Sanctum's own defaults and gets re-synced on every install. Scope it
+   the built-in defaults and gets refreshed by every `gauntlet init`. Scope it
    with `applies_to` if it shouldn't apply to every phase, platform, and
    language — omit `applies_to` entirely if it applies unconditionally
    everywhere (see `GR-ownership-boundary` for an example of that).
 3. Write the paired `rules/GR-<name>.md` with the guardrail in prose, its
    rationale, and how it's enforced (see any existing file for the
    expected sections: Status, Guardrail, Rationale, Enforcement).
-   `sanctum themis add-guardrail` does steps 2-3 for you in one command.
 4. If another guardrail's prose needs to reference this one, reference it
    by its full `GR-<name>` id, not a shortened or unprefixed form.
 5. If the guardrail needs a new `applies_to` dimension beyond `phase` /
