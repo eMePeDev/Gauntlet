@@ -73,6 +73,24 @@
         }
       },
       "modules": []
+    },
+    "agent-skills": {
+      "phase": "refined",
+      "artifacts": {
+        "specify": {
+          "hash": "cee96e185ae380fcd5e2dcd22aa08259efd8c83196b6e5285c7d348b2b617657",
+          "approved": false
+        },
+        "refined": {
+          "hash": "11d07bce576fdaedae504dfa6d1cbf27d05baaf23ae4fdcdd4b4dc23ad26814f",
+          "approved": false
+        }
+      },
+      "modules": [],
+      "issue": {
+        "repo": "eMePeDev/Gauntlet",
+        "number": 2
+      }
     }
   }
 }
