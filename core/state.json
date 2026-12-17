@@ -91,6 +91,32 @@
         "repo": "eMePeDev/Gauntlet",
         "number": 2
       }
+    },
+    "plugins": {
+      "phase": "implement",
+      "artifacts": {
+        "specify": {
+          "hash": "c03e9e9a6f318146526dae3661110fc51fead0143f044d99d2c9b303e1be7277",
+          "approved": false
+        },
+        "refined": {
+          "hash": "c90e2a72c7513ecfa4a0691f3cbf9b2e640da36955878987c605269b17962141",
+          "approved": true
+        },
+        "planned": {
+          "hash": "05cc4c430d698943cbd35ead41cb92529ec7bcf72b58a683e65ee4eb8b49eec6",
+          "approved": true
+        },
+        "tasks": {
+          "hash": "f0391d825ce329174abba554a99096a9f438bd89461fb7584eebfa8d96a79fc4",
+          "approved": true
+        }
+      },
+      "modules": [],
+      "issue": {
+        "repo": "eMePeDev/Gauntlet",
+        "number": 3
+      }
     }
   }
 }
