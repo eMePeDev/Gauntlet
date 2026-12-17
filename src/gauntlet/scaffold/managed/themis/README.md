@@ -103,3 +103,36 @@ until an automated verdict engine exists.
 5. If the guardrail needs a new `applies_to` dimension beyond `phase` /
    `platform` / `language`, amend `core/memory/constitution.md` first —
    the vocabulary is deliberately closed.
+
+## Claude Code plugins
+
+`gauntlet init` declares three third-party Claude Code plugins in
+`.claude/settings.json`, each marketplace pinned to a fixed tag or commit
+(`ref`), and — unless run with `--no-deps` — installs them for the project
+with `claude plugin install … --scope project` plus the runtimes they need.
+`docs/ENGINE.md` (in the Gauntlet repository) lists the exact pins and
+commands. A new upstream version reaches this project only when Gauntlet
+bumps a pin and `gauntlet init` runs again.
+
+| Plugin | What it does | What it keeps or touches | Needs |
+|---|---|---|---|
+| `cartographer` | Maps the codebase with parallel subagents on request. | Writes `docs/CODEBASE_MAP.md` and edits `CLAUDE.md`. | Claude Code ≥ 2.1.324 (it is pinned to a commit) |
+| `claude-mem` | Gives sessions memory of earlier sessions. | Hooks nearly every Claude Code event and records tool uses and file reads in a local database, summarised by the model and injected into later sessions. | Node.js ≥ 20.12, Bun ≥ 1.2.16 |
+| `headroom` | Compresses what is sent to the model to save tokens. | Its hooks start a local Headroom runtime; once you run `headroom wrap claude`, Claude Code's model traffic goes through Headroom's local proxy. `init` never runs that command: turning the proxy on is each person's own decision. | the `headroom` CLI (`headroom-ai`) |
+
+These complement the harness, they do not replace it: `progress.md` stays
+the binding handoff record (`GR-session-handoff`), whatever claude-mem
+remembers.
+
+**Opting out.** List only the plugins you want in `themis.toml`:
+
+```toml
+[claude]
+plugins = ["cartographer"]   # omitted = all three; [] = none
+```
+
+`init` never deletes settings, so after removing a plugin from the list,
+delete its `enabledPlugins` and `extraKnownMarketplaces` entries from
+`.claude/settings.json` by hand and run `claude plugin uninstall
+<plugin>@<marketplace> --scope project`. Setting an `enabledPlugins` entry
+to `false` also keeps it off: `init` never re-enables it.

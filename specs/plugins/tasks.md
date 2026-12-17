@@ -69,7 +69,7 @@ command goes through the injectable runner.
       ["cartographer"]` → no runtime installed; headroom's install
       version equals its plugin pin; `headroom wrap` is never run.
 
-- [ ] **C — docs and dogfood.** Managed `themis/README.md` (edited in
+- [x] **C — docs and dogfood.** Managed `themis/README.md` (edited in
       `src/gauntlet/scaffold/managed/`, refreshed here by `init`) gains a
       "Claude Code plugins" section: what each plugin does, what data it
       keeps (claude-mem's local database of tool uses and file reads

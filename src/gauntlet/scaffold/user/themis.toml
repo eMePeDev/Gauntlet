@@ -13,3 +13,8 @@ enabled = ["claude-code"]
 
 [guardrails]
 test_coverage_threshold = 80.0   # advisory only — nothing measures against it automatically
+
+# [claude]
+# Claude Code plugins `gauntlet init` declares and installs (pinned; see
+# themis/README.md). Omitted = all three; [] = none.
+# plugins = ["cartographer", "claude-mem", "headroom"]

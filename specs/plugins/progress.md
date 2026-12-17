@@ -3,6 +3,54 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `plugins`; update it after every implemented task.
 
+## 2026-12-17 — task C done (cartographer pending a Claude Code update)
+
+**Done**
+- Scaffold `themis/README.md` (managed; refreshed here by `init`) gains
+  "Claude Code plugins": what each plugin does, what it keeps or touches
+  (claude-mem's local record of tool uses and file reads; headroom's proxy
+  only after `headroom wrap claude`; cartographer writing
+  `docs/CODEBASE_MAP.md`/`CLAUDE.md`), `progress.md` staying binding,
+  opting out and removing by hand. Scaffold `themis.toml` gains a
+  commented `[claude]` block.
+- Dogfood finding, fixed here: the first real `gauntlet init` failed all
+  three plugin installs ("not found in marketplace") because a marketplace
+  declared only in settings is not registered with the `claude` CLI.
+  `init` now runs `claude plugin marketplace add <repo>@<pin> --scope
+  project` (it writes the very entry the merge wrote; idempotent) when
+  `claude plugin marketplace list --json` does not show the marketplace at
+  its pin, plus `marketplace update` when it showed another ref, before
+  `claude plugin install`. 3 new tests; ENGINE.md updated. Suite: 205.
+- Real `gauntlet init` on this repo: installed Node (Homebrew), Bun and
+  `headroom-ai` 0.46.0 (first run), then claude-mem 17.13.0 and headroom
+  0.46.0 at project scope (second run). Cloned marketplaces are checked
+  out at `v17.13.0` and `v0.46.0`. `.claude/settings.json` gained the
+  three pinned marketplaces and `enabledPlugins`. Third run: everything
+  `present`, no install call, settings byte-identical. Fresh `gauntlet
+  init --no-deps` in a scratch repo: new `themis.toml` has the commented
+  `[claude]` block. Drift test passes.
+- Confirmed: `claude plugin list --json` entries carry `id`
+  (`<plugin>@<marketplace>`) and `scope`; `marketplace add` accepts
+  `owner/repo@ref`.
+
+**Broken, skipped or pending**
+- cartographer not installed on this Mac: Claude Code 2.1.273 cannot clone
+  a marketplace pinned to a commit (it fell back to SSH: "host key is not
+  in your known_hosts"). `init` warns; after `claude update` (≥ 2.1.324)
+  a new `gauntlet init` should install it — unverified until then.
+- The claude-mem plugin is now active in sessions here and injects its own
+  instructions (e.g. to use its work-state tools as the to-do list); they
+  are plugin text, not the user's, and do not override the harness.
+- Temporary `task-diff-sync = "soft"` (db67e75) still in place.
+
+**Current state**
+- `plugins` in `implement`, tasks A–C checked; `gauntlet done plugins` is
+  the user's call (cartographer pending as above).
+
+**Next**
+- User: `claude update`, then `gauntlet init` to install cartographer;
+  decide on `gauntlet done plugins`; push.
+
 ## 2026-12-17 — task B done
 
 **Done**

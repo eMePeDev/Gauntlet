@@ -11,5 +11,33 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "cartographer@cartographer-marketplace": true,
+    "claude-mem@thedotmack": true,
+    "headroom@headroom-marketplace": true
+  },
+  "extraKnownMarketplaces": {
+    "cartographer-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "kingbootoshi/cartographer",
+        "ref": "a62d16981b6aa1f5f6ef56701c49b81a16a8e30a"
+      }
+    },
+    "thedotmack": {
+      "source": {
+        "source": "github",
+        "repo": "thedotmack/claude-mem",
+        "ref": "v17.13.0"
+      }
+    },
+    "headroom-marketplace": {
+      "source": {
+        "source": "github",
+        "repo": "headroomlabs-ai/headroom",
+        "ref": "v0.46.0"
+      }
+    }
   }
 }

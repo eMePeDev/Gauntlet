@@ -281,16 +281,42 @@ class _Deps:
                 "to a commit, which only that version loads. Update Claude Code (`claude update`)."
             )
         installed = self._installed(claude)
+        registered = self._registered(claude)
         for plugin in plugins:
             name = f"plugin {plugin.id}"
             if enabled_id(plugin) in installed:
                 self.record(PRESENT, name)
                 continue
+            # Declaring a marketplace in settings does not register it with the
+            # CLI, so `install` would not find the plugin: register it first, at
+            # the pin (`add` writes the same entry the settings merge wrote).
+            known = registered.get(plugin.marketplace)
+            if known != (plugin.repo, plugin.pin):
+                source = f"{plugin.repo}@{plugin.pin}"
+                result = self.run([claude, "plugin", "marketplace", "add", source, "--scope", "project"])
+                if result.returncode == 0 and known is not None:
+                    result = self.run([claude, "plugin", "marketplace", "update", plugin.marketplace])
+                if result.returncode != 0:
+                    manual = f"claude plugin marketplace add {source} --scope project && {commands[plugin]}"
+                    self.record(FAILED, name, manual, (result.stderr or result.stdout).strip()[:200])
+                    continue
             result = self.run([claude, "plugin", "install", enabled_id(plugin), "--scope", "project"])
             if result.returncode == 0:
                 self.record(INSTALLED, name)
             else:
                 self.record(FAILED, name, commands[plugin], (result.stderr or result.stdout).strip()[:200])
+
+    def _registered(self, claude: str) -> dict[str, tuple[str, str | None]]:
+        result = self.run([claude, "plugin", "marketplace", "list", "--json"], QUERY_TIMEOUT)
+        try:
+            entries = json.loads(result.stdout) if result.returncode == 0 else []
+        except ValueError:
+            entries = []
+        return {
+            str(entry["name"]): (str(entry.get("repo")), entry.get("ref"))
+            for entry in (entries if isinstance(entries, list) else [])
+            if isinstance(entry, dict) and entry.get("name")
+        }
 
     def _installed(self, claude: str) -> set[str]:
         result = self.run([claude, "plugin", "list", "--json"], QUERY_TIMEOUT)

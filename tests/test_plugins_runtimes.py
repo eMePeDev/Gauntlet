@@ -27,13 +27,16 @@ ALL_IDS = [enabled_id(p) for p in PLUGINS]
 class FakeEnv:
     """A PATH, a set of installed plugins and scripted command results."""
 
-    def __init__(self, tmp: Path, on_path=(), versions=None, installed=(), fail=(), windows=False, claude="2.1.400"):
+    def __init__(
+        self, tmp: Path, on_path=(), versions=None, installed=(), fail=(), windows=False, claude="2.1.400", registered=None
+    ):
         self.home = tmp / "home"
         self.home.mkdir(exist_ok=True)
         self.on_path = set(on_path)
         self.versions = {"node": "v22.1.0", "bun": "1.3.0", **(versions or {})}
         self.claude_version = claude
         self.installed = set(installed)
+        self.registered = dict(registered or {})
         self.fail = set(fail)
         self.windows = windows
         self.calls: list[list[str]] = []
@@ -46,6 +49,9 @@ class FakeEnv:
         tool = Path(args[0]).name
         if args[1:] == ["--version"]:
             return RunResult(0, self.claude_version if tool == "claude" else self.versions.get(tool, ""))
+        if args[1:4] == ["plugin", "marketplace", "list"]:
+            rows = [{"name": n, "source": "github", "repo": r, "ref": ref} for n, (r, ref) in self.registered.items()]
+            return RunResult(0, json.dumps(rows))
         if args[1:3] == ["plugin", "list"]:
             return RunResult(0, json.dumps([{"id": i, "scope": "project"} for i in sorted(self.installed)]))
         key = self._key(args)
@@ -56,7 +62,7 @@ class FakeEnv:
     @staticmethod
     def _key(args: list[str]) -> str:
         text = " ".join(args)
-        for key in ("plugin install", "brew install node", "nvm", "winget", "bun.sh", "headroom-ai"):
+        for key in ("marketplace add", "plugin install", "brew install node", "nvm", "winget", "bun.sh", "headroom-ai"):
             if key in text:
                 return key
         return text
@@ -65,7 +71,10 @@ class FakeEnv:
         return Env(run=self.run, which=self.which, windows=self.windows, home=self.home)
 
     def installs(self) -> list[str]:
-        return [" ".join(c) for c in self.calls if c[1:] != ["--version"] and c[1:3] != ["plugin", "list"]]
+        def is_query(c: list[str]) -> bool:
+            return c[1:] == ["--version"] or c[1:3] == ["plugin", "list"] or c[1:4] == ["plugin", "marketplace", "list"]
+
+        return [" ".join(c) for c in self.calls if not is_query(c)]
 
 
 def _deps(report) -> dict[str, str]:
@@ -93,8 +102,10 @@ def test_everything_missing_gets_installed(tmp_path: Path) -> None:
         "headroom": INSTALLED,
     }
     installs = fake.installs()
-    for plugin_id in ALL_IDS:
-        assert f"/bin/claude plugin install {plugin_id} --scope project" in installs
+    for plugin in PLUGINS:
+        add = f"/bin/claude plugin marketplace add {plugin.repo}@{plugin.pin} --scope project"
+        install = f"/bin/claude plugin install {enabled_id(plugin)} --scope project"
+        assert installs.index(add) < installs.index(install)
     assert "brew install node" in installs
     assert any("bun.sh/install | bash" in c for c in installs)
     assert f"/bin/uv tool install --python 3.13 {HEADROOM_PACKAGE}" in installs
@@ -199,7 +210,10 @@ def test_deselected_plugins_install_no_runtime(tmp_path: Path) -> None:
     report = apply_scaffold(root, "demo", env=fake.env())
 
     assert _deps(report) == {"plugin cartographer": INSTALLED}
-    assert fake.installs() == ["/bin/claude plugin install cartographer@cartographer-marketplace --scope project"]
+    assert fake.installs() == [
+        f"/bin/claude plugin marketplace add kingbootoshi/cartographer@{PLUGINS[0].pin} --scope project",
+        "/bin/claude plugin install cartographer@cartographer-marketplace --scope project",
+    ]
 
 
 def test_headroom_install_matches_its_pin_and_the_proxy_is_never_started(tmp_path: Path) -> None:
@@ -221,3 +235,42 @@ def test_report_prints_dependencies_before_the_init_line(tmp_path: Path) -> None
     assert "present   node" in lines
     assert lines[-2] == "Dependencies: 6 present, 0 installed, 0 outdated, 0 failed, 0 manual"
     assert lines[-1].startswith("Init: ")
+
+
+def _registered_at_pins() -> dict:
+    return {p.marketplace: (p.repo, p.pin) for p in PLUGINS}
+
+
+def test_a_marketplace_registered_at_its_pin_is_not_added_again(tmp_path: Path) -> None:
+    fake = FakeEnv(tmp_path, on_path={"claude", "node", "bun", "headroom"}, registered=_registered_at_pins())
+
+    _init(tmp_path, fake)
+
+    assert fake.installs() == [f"/bin/claude plugin install {i} --scope project" for i in ALL_IDS]
+
+
+def test_a_marketplace_at_an_old_ref_is_re_added_and_updated(tmp_path: Path) -> None:
+    registered = _registered_at_pins()
+    registered["headroom-marketplace"] = ("headroomlabs-ai/headroom", "v0.1.0")
+    fake = FakeEnv(tmp_path, on_path={"claude", "node", "bun", "headroom"}, registered=registered)
+
+    _init(tmp_path, fake)
+
+    installs = fake.installs()
+    assert "/bin/claude plugin marketplace add headroomlabs-ai/headroom@v0.46.0 --scope project" in installs
+    assert "/bin/claude plugin marketplace update headroom-marketplace" in installs
+
+
+def test_a_failed_marketplace_add_fails_the_plugin_with_both_commands(tmp_path: Path) -> None:
+    fake = FakeEnv(tmp_path, on_path={"claude", "node", "bun", "headroom"}, fail={"marketplace add"})
+
+    report = _init(tmp_path, fake)
+
+    assert report.ok
+    assert all(_deps(report)[f"plugin {p.id}"] == FAILED for p in PLUGINS)
+    assert not any("plugin install" in c for c in fake.installs())
+    assert any(
+        "claude plugin marketplace add thedotmack/claude-mem@v17.13.0 --scope project && "
+        "claude plugin install claude-mem@thedotmack --scope project" in w
+        for w in report.warnings
+    )

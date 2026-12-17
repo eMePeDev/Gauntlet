@@ -150,7 +150,7 @@ each only when missing and never with `sudo`:
 
 | Dependency | When | Install command |
 |---|---|---|
-| each selected plugin | `claude` on PATH and the plugin not in `claude plugin list --json` | `claude plugin install <plugin>@<marketplace> --scope project` (run in the project root) |
+| each selected plugin | `claude` on PATH and the plugin not in `claude plugin list --json` | `claude plugin marketplace add <repo>@<pin> --scope project` when `claude plugin marketplace list --json` does not show the marketplace at its pin (followed by `claude plugin marketplace update <marketplace>` when it showed another `ref`), then `claude plugin install <plugin>@<marketplace> --scope project`, both run in the project root |
 | `node` ≥ 20.12 | claude-mem selected | `brew install node` when Homebrew is on PATH; otherwise nvm's `v0.42.0` install script then `nvm install --lts`; on Windows `winget install -e --id OpenJS.NodeJS.LTS` |
 | `bun` ≥ 1.2.16 | claude-mem selected | `curl -fsSL https://bun.sh/install \| bash`; on Windows `powershell -c "irm bun.sh/install.ps1 \| iex"` |
 | `headroom` CLI | headroom selected | `uv tool install --python 3.13 "headroom-ai[all]==0.46.0"` (the plugin's pinned version) |
@@ -160,8 +160,10 @@ Plugins come first, then runtimes in the order above. Each gets one line:
 reported with a warning and never upgraded or replaced), `failed` (a
 warning naming the manual command; a command is given at most 600 s) or
 `manual` (no `claude` on PATH: the install command is printed as a note).
-Declaring a plugin does not install it, which is why `init` runs
-`claude plugin install`. With cartographer selected and `claude --version`
+Declaring a marketplace in settings does not register it with the
+`claude` CLI, and declaring a plugin does not install it, which is why
+`init` runs `marketplace add` (it writes the same entry the merge wrote)
+and `plugin install`. With cartographer selected and `claude --version`
 older than 2.1.324, `init` warns that cartographer will not load until
 Claude Code is updated. With headroom selected, `init` notes that `headroom
 wrap claude` — which routes Claude Code through Headroom's local proxy —
