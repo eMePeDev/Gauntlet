@@ -3,6 +3,44 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `agent-skills`; update it after every implemented task (newest first).
 
+## 2026-12-17 — task B done
+
+**Done**
+- `scaffold/managed/dot-claude/skills/verdict-triage/SKILL.md`: how to
+  read `[PASS|BLOCK|WARN] (<strictness>) <id>` lines and which range each
+  stage judges; a table for the five built-in gates (blocks when / how to
+  find it / fix that keeps the gate meaningful), written from
+  `src/gauntlet/gates.py`; the three evaluated rule-pack kinds (incl. that
+  `commit_message_pattern` reads the latest existing commit); relaxing a
+  gate only by the user, as a dated `[gates]` override with its removal
+  condition; *Never* and *Done when*. Refreshed here by `gauntlet init`.
+- Tests: `verdict-triage` must be user-invocable, and a new test checks
+  the skill names every gate id in `verdict._BUILTIN_GATES` and every
+  kind in `gates._RULE_EVALUATORS`, so a new gate fails until the skill
+  covers it. ENGINE.md lists the skill.
+- The front-matter test caught a real defect on the first run: the
+  description's `"Verdict: FAIL"` made the YAML invalid; the description
+  is now quoted.
+- DoD: in a throwaway clone with the hooks from `gauntlet init`, a source
+  file with no test was blocked by `constitution-compliance`; the skill's
+  steps (reproduce, locate with `git diff --cached --name-only`, add the
+  test) gave PASS and the commit went through. A `specs/` note quoting
+  the marker was blocked by `clarifications-resolved`; locating it with
+  the skill's grep and rewording it gave PASS and the commit went
+  through. No `--no-verify`. Suite: 218 passed.
+
+**Broken, skipped or pending**
+- The demo test added in the clone was a placeholder, which the skill
+  itself forbids in real work; it only exercised the path-match rule.
+- Still open from task A: the author e-mail on every commit, and the
+  cross-feature template block of `clarifications-resolved`.
+
+**Current state**
+- `task-loop` and `verdict-triage` shipped.
+
+**Next**
+- Task C: `add-guardrail` skill, demonstrated in a temp project.
+
 ## 2026-12-17 — task A done
 
 **Done**

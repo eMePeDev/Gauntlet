@@ -25,7 +25,7 @@ shipped in A.
       planted in a temp copy of a skill (probe, then revert);
       `gauntlet init` in a temp project installs `.claude/skills/task-loop/`;
       `git status` clean after `init` here.
-- [ ] **B — `verdict-triage` skill.** The per-gate table of plan §3
+- [x] **B — `verdict-triage` skill.** The per-gate table of plan §3
       (`phase-order`, `clarifications-resolved`, `task-diff-sync`,
       `constitution-compliance`, `secret-scan`, rule-pack results), the
       re-run of `gauntlet verdict --stage precommit`, the rule that a gate

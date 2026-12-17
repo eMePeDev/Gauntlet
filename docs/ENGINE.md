@@ -109,7 +109,9 @@ directory it lives in:
 The managed `.claude/skills/` are: `spec-cost-tracking` (cost rows per
 phase), `harness-bootstrap` (setting a machine and project up) and
 `task-loop` (one task of a feature in `implement`, from the handoff record
-to its single commit). Every scaffold skill opens with front matter whose
+to its single commit) and `verdict-triage` (each gate's trigger, how to
+locate it and the fix that keeps it meaningful, for a blocked commit or
+push). Every scaffold skill opens with front matter whose
 `name` equals its folder and has a non-empty `description`, and selects
 guardrails by `applies_to`, never by naming a `GR-` id.
 
