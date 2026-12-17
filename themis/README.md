@@ -85,6 +85,10 @@ until an automated verdict engine exists.
 
 ## Adding a new guardrail
 
+The `add-guardrail` skill (`.claude/skills/add-guardrail/`) walks an
+agent through these steps and says whether the verdict will enforce the
+new rule or it is guidance only.
+
 1. Pick an id prefixed `GR-` (e.g. `GR-my-new-rule`) — every built-in
    guardrail's id starts with `GR-` so it reads as a guardrail at a
    glance wherever it's referenced, distinct from a skill, command, or

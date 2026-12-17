@@ -13,6 +13,10 @@ wrappers used to point at a nonexistent `add-guardrail`/`add-skill`; the
 or human has to know and correctly apply the schema and conventions
 documented in Gauntlet's `themis/README.md` by hand.
 
+Since 2026-12-17 the `add-guardrail` skill (feature `agent-skills`,
+shipped by `gauntlet init`) walks an agent through these conventions; a
+command would still make them mechanical rather than read-and-follow.
+
 ## Why this matters
 
 Guardrails in this harness follow a specific, and growing, set of

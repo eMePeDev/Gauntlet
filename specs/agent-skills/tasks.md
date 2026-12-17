@@ -37,7 +37,7 @@ shipped in A.
       block (source change, no test) and a `clarifications-resolved`
       block; following only the skill's steps unblocks both without
       `--no-verify`; the skill names every gate id `gates.py` emits.
-- [ ] **C — `add-guardrail` skill.** Steps of plan §4: gather the fields,
+- [x] **C — `add-guardrail` skill.** Steps of plan §4: gather the fields,
       refuse a missing `GR-` prefix or an existing id, validate
       `applies_to` against the constitution's "Guardrail scoping" list
       read at run time, pick an evaluated `kind`

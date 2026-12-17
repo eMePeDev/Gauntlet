@@ -11,7 +11,7 @@ import yaml
 SKILLS_DIR = Path(__file__).resolve().parents[1] / "src/gauntlet/scaffold/managed/dot-claude/skills"
 SKILL_FILES = sorted(SKILLS_DIR.glob("*/SKILL.md"))
 # Skills added by agent-skills; they must be invocable by name.
-USER_INVOCABLE = {"task-loop", "verdict-triage"}
+USER_INVOCABLE = {"task-loop", "verdict-triage", "add-guardrail"}
 GUARDRAIL_ID = re.compile(r"GR-[a-z0-9]")
 
 
@@ -57,3 +57,11 @@ def test_verdict_triage_covers_every_gate_and_evaluated_kind() -> None:
     text = (SKILLS_DIR / "verdict-triage/SKILL.md").read_text(encoding="utf-8")
     for name in [*_BUILTIN_GATES, *_RULE_EVALUATORS]:
         assert f"`{name}`" in text, name
+
+
+def test_add_guardrail_lists_every_evaluated_kind() -> None:
+    from gauntlet.gates import _RULE_EVALUATORS
+
+    text = (SKILLS_DIR / "add-guardrail/SKILL.md").read_text(encoding="utf-8")
+    for kind in _RULE_EVALUATORS:
+        assert f"`{kind}`" in text, kind

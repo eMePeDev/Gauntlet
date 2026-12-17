@@ -3,6 +3,44 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `agent-skills`; update it after every implemented task (newest first).
 
+## 2026-12-17 — task C done
+
+**Done**
+- `scaffold/managed/dot-claude/skills/add-guardrail/SKILL.md`: gather id
+  (`GR-` prefix; refuse one already in `themis/rules/`, warn that a
+  project file with a built-in's id replaces it — that is how
+  `rules.load_rule_packs` merges), description, strictness, and
+  `applies_to` checked against the constitution read at run time; the
+  three evaluated kinds with their params (fnmatch `*` crosses `/`),
+  everything else guidance only and said so; the yaml and the paired md
+  (Status / Guardrail / Rationale / Enforcement); confirm with the
+  verdict. Notes that the verdict runs every rule at every stage,
+  whatever its `applies_to`.
+- Scaffold `themis/README.md` "Adding a new guardrail" points to the
+  skill (refreshed here by `init`); `docs/backlog/add-guardrail-command.md`
+  says the skill covers the need until a command exists. ENGINE.md lists
+  the skill. Tests: user-invocable, and the skill must list every kind in
+  `gates._RULE_EVALUATORS`. Suite: 222 passed.
+- DoD: temp project from `gauntlet init --no-deps`; following the skill
+  created a hard `path_requires_companion` rule (`docs/api/*` needs
+  `CHANGELOG.md`); the verdict listed it; a commit touching
+  `docs/api/items.md` alone was blocked by it; the same commit with
+  `CHANGELOG.md` passed and went through.
+
+**Broken, skipped or pending**
+- Pre-existing, not changed here: the built-in ADR rule's prose says
+  "no automated check runs this", but its kind (`path_requires_companion`)
+  is evaluated by the verdict; the prose is user-owned in adopters.
+- Still open from task A: the author e-mail on every commit, and the
+  cross-feature template block of `clarifications-resolved`.
+
+**Current state**
+- `task-loop`, `verdict-triage` and `add-guardrail` shipped.
+
+**Next**
+- Task D: `public-push-check`, `AGENTS.md` pointers, wheel check, run on
+  this repository before the push.
+
 ## 2026-12-17 — task B done
 
 **Done**
