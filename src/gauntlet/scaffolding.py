@@ -26,7 +26,7 @@ from pathlib import Path, PurePosixPath
 from gauntlet.config import CONFIG_FILE, GauntletConfig
 from gauntlet.gates import _run_git
 from gauntlet.layout import SPECS_DIR
-from gauntlet.plugins import merge_claude_settings
+from gauntlet.plugins import DEPENDENCY_STATUSES, Env, ensure_dependencies, merge_claude_settings
 from gauntlet.plugins import selected as selected_plugins
 
 USER = "user"
@@ -65,6 +65,8 @@ class InitReport:
     entries: list[tuple[str, str]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    dependencies: list[tuple[str, str]] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -79,7 +81,14 @@ class InitReport:
     def format(self) -> str:
         lines = [f"warning: {warning}" for warning in self.warnings]
         lines += [f"{status:<9} {path}" for status, path in self.entries]
+        lines += [f"{status:<9} {name}" for status, name in self.dependencies]
+        lines += [f"note: {note}" for note in self.notes]
         lines += [f"error: {error}" for error in self.errors]
+        if self.dependencies:
+            counts = [sum(1 for status, _ in self.dependencies if status == s) for s in DEPENDENCY_STATUSES]
+            lines.append(
+                "Dependencies: " + ", ".join(f"{n} {s}" for n, s in zip(counts, DEPENDENCY_STATUSES, strict=True))
+            )
         lines.append("Init: " + ", ".join(f"{self.count(s)} {s}" for s in STATUSES))
         return "\n".join(lines)
 
@@ -227,8 +236,14 @@ RTK_SESSION_COMMAND = (
 )
 
 
-def apply_scaffold(root: Path, project_name: str, force: bool = False) -> InitReport:
-    """Apply the scaffold to `root`. `force` only ever replaces foreign git hooks."""
+def apply_scaffold(
+    root: Path, project_name: str, force: bool = False, deps: bool = True, env: Env | None = None
+) -> InitReport:
+    """Apply the scaffold to `root`. `force` only ever replaces foreign git hooks.
+
+    `deps` installs the selected Claude Code plugins and their runtimes (never
+    an error); `env` replaces every external command, for tests.
+    """
     report = InitReport()
     skew = version_skew_warning(root)
     if skew:
@@ -272,6 +287,12 @@ def apply_scaffold(root: Path, project_name: str, force: bool = False) -> InitRe
     report.warnings.extend(settings_warnings)
     if status is not None:
         report.add(status, CLAUDE_SETTINGS)
+
+    if deps:
+        dependencies = ensure_dependencies(root, plugins, env)
+        report.dependencies.extend(dependencies.lines)
+        report.warnings.extend(dependencies.warnings)
+        report.notes.extend(dependencies.notes)
 
     # Last, so a refused hook never leaves the rest of the setup half-done.
     _apply_hooks(root, hooks, force, report)

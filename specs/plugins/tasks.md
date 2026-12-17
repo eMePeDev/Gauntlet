@@ -39,7 +39,7 @@ command goes through the injectable runner.
       existing rtk tests in `tests/test_init_claude.py` pass unchanged in
       behaviour.
 
-- [ ] **B — install the plugins and their runtimes.** `Runner` protocol
+- [x] **B — install the plugins and their runtimes.** `Runner` protocol
       (default: `subprocess.run`, timeout, `check=False`, captured
       output) and `ensure_dependencies(selected, runner, report)` in
       `plugins.py`: for each selected plugin not installed for the

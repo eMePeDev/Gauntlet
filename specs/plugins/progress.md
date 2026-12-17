@@ -3,6 +3,49 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `plugins`; update it after every implemented task.
 
+## 2026-12-17 — task B done
+
+**Done**
+- `plugins.py`: `Env` (injectable `run`/`which`/`windows`/`home`;
+  `Env.real()` wraps `subprocess.run` with a timeout and `shutil.which`)
+  and `ensure_dependencies(root, plugins, env)`: per plugin `present` (in
+  `claude plugin list --json`) or `claude plugin install <id> --scope
+  project`, `manual` note without `claude`; the cartographer warning when
+  `claude --version` < 2.1.324; runtimes `node` (brew → nvm v0.42.0 →
+  winget), `bun` (official installer), `headroom` (`uv tool install
+  "headroom-ai[all]==0.46.0"`, derived from the pin), each `present`/
+  `installed`/`outdated`/`failed`; the `headroom wrap claude` note. Nothing
+  ever upgrades an existing runtime or uses sudo.
+- `scaffolding.py`: `apply_scaffold(…, deps=True, env=None)` runs it after
+  the settings merge, before the hooks; `InitReport` prints dependency
+  lines, notes and a `Dependencies:` summary before the final `Init:`
+  line. `cli.py`: `gauntlet init --no-deps`.
+- `tests/conftest.py`: autouse fixture swaps `Env.real` for an empty PATH
+  and home whose commands "fail" without running, so no test (old or new)
+  can install anything. `tests/test_plugins_runtimes.py` (13 tests).
+  Suite: 202 passed.
+- `docs/ENGINE.md`: dependency table, statuses, notes, output format,
+  `--no-deps` in the synopsis.
+- DoD: the fake-runner tests above; real `gauntlet init --no-deps` in a
+  scratch repo ran no install and exited 0.
+
+**Broken, skipped or pending**
+- From now on a plain `gauntlet init` installs for real (plugins, Node,
+  Bun, headroom-ai). Running it on this repo is task C's dogfood and needs
+  the user's go-ahead.
+- `claude plugin list --json`'s entry shape is assumed (`id`, or `name` +
+  `marketplace`); on this Mac it returns `[]`, so C must confirm it.
+- Whether `claude plugin install` finds a marketplace declared only in the
+  project's settings before the folder is trusted is unverified (C).
+- Temporary `task-diff-sync = "soft"` (db67e75) still in place.
+
+**Current state**
+- `plugins` in `implement`, tasks A–B checked.
+
+**Next**
+- Task C: README section, commented `[claude]` block in the scaffold
+  `themis.toml`, then `gauntlet init` on this repo (real installs).
+
 ## 2026-12-17 — task A done
 
 **Done**

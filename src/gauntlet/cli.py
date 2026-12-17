@@ -119,11 +119,14 @@ def init(
     force: bool = typer.Option(
         False, "--force", help="Replace pre-commit/pre-push hooks that Gauntlet did not write."
     ),
+    no_deps: bool = typer.Option(
+        False, "--no-deps", help="Declare the Claude Code plugins but install neither them nor their runtimes."
+    ),
 ) -> None:
     """Set up this project for Gauntlet from the scaffold shipped with this release."""
     root = _root(path)
     root.mkdir(parents=True, exist_ok=True)
-    report = apply_scaffold(root, name or root.name, force=force)
+    report = apply_scaffold(root, name or root.name, force=force, deps=not no_deps)
     typer.echo(report.format())
     if not report.ok:
         raise typer.Exit(code=1)

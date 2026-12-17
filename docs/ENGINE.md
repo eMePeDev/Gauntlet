@@ -91,7 +91,7 @@ specs/<feature-id>/
 `gauntlet init` also writes `themis/`, `.claude/` and the git hooks; see
 below.
 
-## `gauntlet init [--path <root>] [--name <project>] [--force]`
+## `gauntlet init [--path <root>] [--name <project>] [--force] [--no-deps]`
 
 Sets a project up from the scaffold shipped inside the installed package
 (`src/gauntlet/scaffold/`). Safe to re-run at any time; it is also how a
@@ -144,6 +144,30 @@ dialog is accepted, and declaring a plugin does not install it.
 A new upstream version reaches adopters only when Gauntlet bumps a pin
 here and in `src/gauntlet/plugins.py`.
 
+**Dependencies.** Unless `--no-deps` is given, after the settings merge
+and before the git hooks, `init` installs what the selected plugins need,
+each only when missing and never with `sudo`:
+
+| Dependency | When | Install command |
+|---|---|---|
+| each selected plugin | `claude` on PATH and the plugin not in `claude plugin list --json` | `claude plugin install <plugin>@<marketplace> --scope project` (run in the project root) |
+| `node` ≥ 20.12 | claude-mem selected | `brew install node` when Homebrew is on PATH; otherwise nvm's `v0.42.0` install script then `nvm install --lts`; on Windows `winget install -e --id OpenJS.NodeJS.LTS` |
+| `bun` ≥ 1.2.16 | claude-mem selected | `curl -fsSL https://bun.sh/install \| bash`; on Windows `powershell -c "irm bun.sh/install.ps1 \| iex"` |
+| `headroom` CLI | headroom selected | `uv tool install --python 3.13 "headroom-ai[all]==0.46.0"` (the plugin's pinned version) |
+
+Plugins come first, then runtimes in the order above. Each gets one line:
+`present` (nothing run), `installed`, `outdated` (an older `node`/`bun`,
+reported with a warning and never upgraded or replaced), `failed` (a
+warning naming the manual command; a command is given at most 600 s) or
+`manual` (no `claude` on PATH: the install command is printed as a note).
+Declaring a plugin does not install it, which is why `init` runs
+`claude plugin install`. With cartographer selected and `claude --version`
+older than 2.1.324, `init` warns that cartographer will not load until
+Claude Code is updated. With headroom selected, `init` notes that `headroom
+wrap claude` — which routes Claude Code through Headroom's local proxy —
+is each person's own step; `init` never runs it. None of this changes the
+exit code.
+
 **Git hooks** (`pre-commit`, `pre-push`, marked `# Managed by gauntlet
 init`) are written last, into the directory git runs hooks from (`git
 rev-parse --git-path hooks`: `.git/hooks`, or `core.hooksPath`, shared by
@@ -155,8 +179,11 @@ When the root is not a git repository, or is a folder below the
 repository's root, hooks are skipped with a warning.
 
 Output: one `warning: …` line per warning, then one `<status> <path>` line
-per file (`created`, `refreshed`, `unchanged`, `kept`), then `error: …`
-lines, then `Init: N created, N refreshed, N unchanged, N kept`. Run
+per file (`created`, `refreshed`, `unchanged`, `kept`), then one `<status>
+<dependency>` line per dependency, then `note: …` lines, then `error: …`
+lines, then — when dependencies ran — `Dependencies: N present, N
+installed, N outdated, N failed, N manual`, and last `Init: N created, N
+refreshed, N unchanged, N kept`. Run
 inside a Gauntlet checkout whose source is not the installed package,
 `init` warns first, since managed files would be refreshed to the
 installed release. **Exit code:** `1` when a foreign hook was refused,
