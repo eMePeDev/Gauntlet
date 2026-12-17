@@ -14,6 +14,15 @@ _DEFAULT_REQUIRE_APPROVAL = ["specify", "refined", "planned", "tasks"]
 _DEFAULT_ASSISTANTS = ["claude-code"]
 
 
+def _plugin_list(claude: dict) -> list[str] | None:
+    if "plugins" not in claude:
+        return None
+    plugins = claude["plugins"]
+    if not isinstance(plugins, list) or not all(isinstance(name, str) for name in plugins):
+        raise ValueError("[claude] plugins must be a list of plugin ids")
+    return list(plugins)
+
+
 @dataclass
 class GauntletConfig:
     project_name: str = "unnamed-project"
@@ -24,6 +33,7 @@ class GauntletConfig:
     test_coverage_threshold: float = 80.0
     github_issues: bool = False
     github_repo: str | None = None
+    claude_plugins: list[str] | None = None
 
     @classmethod
     def load(cls, root: Path) -> "GauntletConfig":
@@ -36,6 +46,7 @@ class GauntletConfig:
         assistants = data.get("assistants", {})
         guardrails = data.get("guardrails", {})
         github = data.get("github", {})
+        claude = data.get("claude", {})
         return cls(
             project_name=project.get("name", "unnamed-project"),
             mode=project.get("mode", "standalone"),
@@ -45,6 +56,7 @@ class GauntletConfig:
             test_coverage_threshold=float(guardrails.get("test_coverage_threshold", 80.0)),
             github_issues=bool(github.get("issues", False)),
             github_repo=github.get("repo"),
+            claude_plugins=_plugin_list(claude),
         )
 
     def save(self, root: Path) -> None:
@@ -60,6 +72,8 @@ class GauntletConfig:
             if self.github_repo is not None:
                 github["repo"] = self.github_repo
             data["github"] = github
+        if self.claude_plugins is not None:
+            data["claude"] = {"plugins": self.claude_plugins}
         (root / CONFIG_FILE).write_bytes(tomli_w.dumps(data).encode("utf-8"))
 
     def strictness_for(self, gate_id: str, default: str) -> str:

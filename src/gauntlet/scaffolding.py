@@ -16,7 +16,6 @@ hooks``: ``.git/hooks`` normally, but ``core.hooksPath`` — e.g. husky's
 
 from __future__ import annotations
 
-import json
 import os
 import tomllib
 from dataclasses import dataclass, field
@@ -24,8 +23,11 @@ from importlib import resources
 from importlib.resources.abc import Traversable
 from pathlib import Path, PurePosixPath
 
+from gauntlet.config import CONFIG_FILE, GauntletConfig
 from gauntlet.gates import _run_git
 from gauntlet.layout import SPECS_DIR
+from gauntlet.plugins import merge_claude_settings
+from gauntlet.plugins import selected as selected_plugins
 
 USER = "user"
 MANAGED = "managed"
@@ -225,52 +227,6 @@ RTK_SESSION_COMMAND = (
 )
 
 
-def merge_rtk_session_hook(root: Path, report: InitReport) -> None:
-    """Add the rtk keep-alive `SessionStart` hook to `.claude/settings.json` once.
-
-    Everything else in the file is preserved. A file that does not parse as a
-    JSON object is left byte-identical with a warning — never a failure, since
-    rtk is optional. Written via temp file + rename only when something changed.
-    """
-    path = root / CLAUDE_SETTINGS
-    try:
-        settings = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        if not isinstance(settings, dict):
-            raise ValueError("top level is not a JSON object")
-        session_start = settings.setdefault("hooks", {}).setdefault("SessionStart", [])
-        already_present = any(
-            hook.get("type") == "command" and hook.get("command") == RTK_SESSION_COMMAND
-            for entry in session_start
-            for hook in entry.get("hooks", [])
-        )
-    except (ValueError, AttributeError, TypeError) as exc:
-        report.warnings.append(
-            f"{CLAUDE_SETTINGS} could not be read as Claude Code settings ({exc}); "
-            "left it untouched, so the optional rtk session hook was not added."
-        )
-        return
-    if already_present:
-        report.add(UNCHANGED, CLAUDE_SETTINGS)
-        return
-    session_start.append(
-        {
-            "hooks": [
-                {
-                    "type": "command",
-                    "command": RTK_SESSION_COMMAND,
-                    "statusMessage": "Ensuring rtk is active...",
-                }
-            ]
-        }
-    )
-    status = REFRESHED if path.exists() else CREATED
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
-    tmp.replace(path)
-    report.add(status, CLAUDE_SETTINGS)
-
-
 def apply_scaffold(root: Path, project_name: str, force: bool = False) -> InitReport:
     """Apply the scaffold to `root`. `force` only ever replaces foreign git hooks."""
     report = InitReport()
@@ -305,7 +261,17 @@ def apply_scaffold(root: Path, project_name: str, force: bool = False) -> InitRe
         specs_dir.mkdir(parents=True)
         report.add(CREATED, f"{SPECS_DIR}/")
 
-    merge_rtk_session_hook(root, report)
+    try:
+        plugins, plugin_warnings = selected_plugins(GauntletConfig.load(root))
+    except (tomllib.TOMLDecodeError, ValueError) as exc:
+        plugins, plugin_warnings = [], [
+            f"{CONFIG_FILE} could not be read ({exc}); no Claude Code plugins were declared."
+        ]
+    report.warnings.extend(plugin_warnings)
+    status, settings_warnings = merge_claude_settings(root, CLAUDE_SETTINGS, RTK_SESSION_COMMAND, plugins)
+    report.warnings.extend(settings_warnings)
+    if status is not None:
+        report.add(status, CLAUDE_SETTINGS)
 
     # Last, so a refused hook never leaves the rest of the setup half-done.
     _apply_hooks(root, hooks, force, report)

@@ -111,10 +111,38 @@ Scaffold paths mirror the project, except that a segment starting with
 user-owned files becomes `--name` (default: the root folder's name).
 Files are written byte-exact and only when their content differs.
 
-`.claude/settings.json` is merged, not replaced: the rtk `SessionStart`
-hook is appended only when absent, written via temp file + rename. A file
-that is not a JSON object with a well-formed `hooks.SessionStart` list is
-left byte-identical, with a warning.
+`.claude/settings.json` is merged, not replaced, read once and written at
+most once (temp file + rename), with one report line:
+
+- the rtk `SessionStart` hook is appended when absent;
+- each Claude Code plugin selected by `[claude] plugins` (default: all
+  three below) gets `extraKnownMarketplaces.<marketplace> = {"source":
+  {"source": "github", "repo": <repo>, "ref": <pin>}}` and
+  `enabledPlugins["<plugin>@<marketplace>"] = true`, each only when
+  absent. An existing `enabledPlugins` value, `false` included, is never
+  changed. A marketplace entry already pointing at the same `github`
+  repository at another `ref` is moved to the pin below — the one existing
+  value `init` changes; an entry pointing anywhere else is the project's
+  own and is left alone, with a warning. `init` never deletes an entry.
+- A file that is not a JSON object, or whose `hooks`,
+  `extraKnownMarketplaces` or `enabledPlugins` is not an object (or whose
+  `hooks.SessionStart` is malformed), is left byte-identical, with a
+  warning. An unknown id in `[claude] plugins` is skipped with a warning;
+  an unreadable `themis.toml` or a `[claude] plugins` that is not a list
+  of ids declares no plugin, with a warning.
+
+| Plugin | Repository | Marketplace | Pin (`ref`) |
+|---|---|---|---|
+| `cartographer` | `kingbootoshi/cartographer` | `cartographer-marketplace` | `a62d16981b6aa1f5f6ef56701c49b81a16a8e30a` |
+| `claude-mem` | `thedotmack/claude-mem` | `thedotmack` | `v17.13.0` |
+| `headroom` | `headroomlabs-ai/headroom` | `headroom-marketplace` | `v0.46.0` |
+
+Pins are tags where the repository publishes them, otherwise a full commit
+SHA (cartographer has no tags). A SHA `ref` needs Claude Code 2.1.324 or
+later. Claude Code honours these entries only once the folder's trust
+dialog is accepted, and declaring a plugin does not install it.
+A new upstream version reaches adopters only when Gauntlet bumps a pin
+here and in `src/gauntlet/plugins.py`.
 
 **Git hooks** (`pre-commit`, `pre-push`, marked `# Managed by gauntlet
 init`) are written last, into the directory git runs hooks from (`git
@@ -475,7 +503,14 @@ test_coverage_threshold = 80.0   # advisory only — nothing measures against it
 [github]                   # optional; omitted = issues off, no default repository
 issues = false             # true lets Gauntlet write to GitHub issues
 repo = "<owner>/<name>"    # optional default target for --repo and '#<n>' references
+
+[claude]                   # optional
+plugins = ["cartographer", "claude-mem", "headroom"]   # omitted = all three
 ```
+
+`[claude] plugins` chooses which Claude Code plugins `gauntlet init`
+declares (see `gauntlet init`); removing one later does not remove its
+entries from `.claude/settings.json`, so delete them there by hand.
 
 `[github] issues = true` publishes each linked feature's spec, plan and
 task list to its issue's repository — public content in a public

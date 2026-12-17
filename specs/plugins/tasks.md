@@ -9,7 +9,7 @@ updates the `docs/ENGINE.md` paragraph for what it adds in that same
 commit. No test installs anything or touches the network: every external
 command goes through the injectable runner.
 
-- [ ] **A — declare the pinned plugins in `.claude/settings.json`.** New
+- [x] **A — declare the pinned plugins in `.claude/settings.json`.** New
       `src/gauntlet/plugins.py` with the `Plugin` catalogue `PLUGINS`
       (id, marketplace, repo, pin, runtimes; cartographer @
       `a62d16981b6aa1f5f6ef56701c49b81a16a8e30a`, claude-mem @ `v17.13.0`,
