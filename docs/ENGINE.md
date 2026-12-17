@@ -106,6 +106,13 @@ directory it lives in:
 | managed (`scaffold/managed/`) | `themis/README.md`, `themis/rules/builtin/GR-*.yaml`, `.claude/commands/gauntlet-*.md`, `.claude/skills/*/SKILL.md`, git hooks | always brought to this release's content |
 | never touched | `core/state.json`, everything under `specs/`, project guardrails `themis/rules/GR-*.yaml` | not read or written by `init` (`specs/` is created when absent) |
 
+The managed `.claude/skills/` are: `spec-cost-tracking` (cost rows per
+phase), `harness-bootstrap` (setting a machine and project up) and
+`task-loop` (one task of a feature in `implement`, from the handoff record
+to its single commit). Every scaffold skill opens with front matter whose
+`name` equals its folder and has a non-empty `description`, and selects
+guardrails by `applies_to`, never by naming a `GR-` id.
+
 Scaffold paths mirror the project, except that a segment starting with
 `dot-` maps to `.` (`dot-claude/` → `.claude/`). `__PROJECT_NAME__` in
 user-owned files becomes `--name` (default: the root folder's name).

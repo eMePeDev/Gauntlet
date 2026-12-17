@@ -9,7 +9,7 @@ must pass), and is its own commit. No engine code under `src/gauntlet/*.py`
 changes. From task B on, the work itself follows the `task-loop` skill
 shipped in A.
 
-- [ ] **A — `task-loop` skill and the skill tests.** Write
+- [x] **A — `task-loop` skill and the skill tests.** Write
       `scaffold/managed/dot-claude/skills/task-loop/SKILL.md` in the
       shared shape (front matter `name`/`description` EN+PT/
       `user-invocable: true`; *When to use*, *Steps*, *Never*, *Done
