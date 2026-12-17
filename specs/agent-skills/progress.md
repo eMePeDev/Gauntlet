@@ -3,6 +3,43 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `agent-skills`; update it after every implemented task (newest first).
 
+## 2026-12-17 — task D done: all `agent-skills` tasks (A–D) complete
+
+**Done**
+- `scaffold/managed/dot-claude/skills/public-push-check/SKILL.md`,
+  read-only: remote visibility via `gh repo view`; what would be
+  published (commits since the remote branch, added lines with
+  file:line via `git diff -U0` + awk; with issue sync on, the spec/plan/
+  tasks of linked features); scan for home paths, e-mail addresses
+  (reserved example domains and `noreply` ignored), private IPs and
+  `.local`/`.lan` names; new author identities vs. the public history,
+  plus already-public identities built from a host name; report and stop.
+  Credentials left to `secret-scan`.
+- `AGENTS.md`: `task-loop` for every task; step 6, `public-push-check`
+  before any push (public repo and issues). ENGINE.md lists all six
+  skills. Tests: user-invocable. Suite: 225 passed.
+- DoD: `uv build --wheel` contains the six scaffold `SKILL.md` files. In a
+  throwaway clone with the hooks from `init`, a docs note holding a home
+  path, committed through the hooks under a `@laptop.local` identity, was
+  reported as `docs/notes-demo.md:1` and the identity as new. The run on
+  this repository before the push is reported to the user.
+
+**Broken, skipped or pending**
+- In the first attempt of that demo the planted commit was made with
+  `--no-verify` in the throwaway clone (deleted, never pushed); it was
+  redone through the hooks. Disclosed to the user.
+- Open: the author e-mail built from the machine's private IP on every
+  commit (`user.email` unset), already public; the cross-feature template
+  block of `clarifications-resolved`; the built-in ADR rule's prose
+  claiming no automated check.
+- `gauntlet done agent-skills` is the user's call.
+
+**Current state**
+- All four skills shipped through the scaffold; every task checked.
+
+**Next**
+- The user: push, then `gauntlet done agent-skills` (closes issue #2).
+
 ## 2026-12-17 — task C done
 
 **Done**

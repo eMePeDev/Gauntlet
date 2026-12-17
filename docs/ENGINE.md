@@ -112,7 +112,8 @@ phase), `harness-bootstrap` (setting a machine and project up) and
 to its single commit) and `verdict-triage` (each gate's trigger, how to
 locate it and the fix that keeps it meaningful, for a blocked commit or
 push) and `add-guardrail` (a project guardrail's paired files, with
-`applies_to` checked against the constitution). Every scaffold skill opens with front matter whose
+`applies_to` checked against the constitution) and `public-push-check`
+(read-only scan of what a push or an issue sync would publish). Every scaffold skill opens with front matter whose
 `name` equals its folder and has a non-empty `description`, and selects
 guardrails by `applies_to`, never by naming a `GR-` id.
 

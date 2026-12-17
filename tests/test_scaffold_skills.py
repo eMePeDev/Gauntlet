@@ -11,7 +11,7 @@ import yaml
 SKILLS_DIR = Path(__file__).resolve().parents[1] / "src/gauntlet/scaffold/managed/dot-claude/skills"
 SKILL_FILES = sorted(SKILLS_DIR.glob("*/SKILL.md"))
 # Skills added by agent-skills; they must be invocable by name.
-USER_INVOCABLE = {"task-loop", "verdict-triage", "add-guardrail"}
+USER_INVOCABLE = {"task-loop", "verdict-triage", "add-guardrail", "public-push-check"}
 GUARDRAIL_ID = re.compile(r"GR-[a-z0-9]")
 
 

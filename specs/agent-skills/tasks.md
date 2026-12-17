@@ -52,7 +52,7 @@ shipped in A.
       skill creates a `path_requires_companion` guardrail that the verdict
       loads and that blocks a commit missing the companion, and the
       commit with the companion passes.
-- [ ] **D — `public-push-check` skill and wrap-up.** Read-only steps of
+- [x] **D — `public-push-check` skill and wrap-up.** Read-only steps of
       plan §5 (visibility via `gh repo view`, what would be published,
       scan of added lines for home paths / e-mail addresses outside
       reserved example domains and `noreply` / private IPs / local

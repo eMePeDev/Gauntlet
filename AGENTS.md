@@ -71,6 +71,9 @@ itself (`/gauntlet-specify` … `/gauntlet-implement`); approvals
 progress — check which features are in `implement` (`core/state.json`)
 and read their `progress.md` before starting.
 
+The `task-loop` skill (`.claude/skills/task-loop/`) walks one task
+through all of the steps below; use it for every task.
+
 1. Find the next unchecked task in the feature's `tasks.md`.
 2. Implement it in `src/gauntlet/`, matching `docs/ENGINE.md` exactly for
    anything it specifies (templates, JSON shape, gate logic, exit codes,
@@ -84,6 +87,9 @@ and read their `progress.md` before starting.
    several. This applies to all commits in this repo. Never bypass the
    hooks (`--no-verify`); when a gate blocks, fix the cause or adjust the
    gate deliberately in `themis.toml`.
+6. Before any push, run the `public-push-check` skill: this repository
+   (`eMePeDev/Gauntlet`) is public, and so are the issues `gauntlet sync`
+   writes to.
 
 ## Guardrails
 
