@@ -1,0 +1,7 @@
+id: GR-artifact-language
+description: "Every artifact of a spec's lifecycle is written in English; conversational replies to the user are written in the user's language (Portuguese for this project's maintainer)."
+kind: artifact_language
+default_strictness: soft
+params:
+  artifact_language: en
+  conversation_language: pt-BR
