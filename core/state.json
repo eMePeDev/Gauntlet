@@ -153,10 +153,18 @@
       }
     },
     "flow-map": {
-      "phase": "specify",
+      "phase": "planned",
       "artifacts": {
         "specify": {
           "hash": "d356350a2dce4ca4ee06c16ef2d57f16dbe6384a38cfa11f946e808629e45cd1",
+          "approved": false
+        },
+        "refined": {
+          "hash": "87ae9a6bc05efc764b5093050de6fdabfd05d7919bd65eb038a9f596048f79de",
+          "approved": true
+        },
+        "planned": {
+          "hash": "217a4b07f1ba8b2fb663c9da3d0ef1b92f50feb11c2299177f859cb57fe5fd9a",
           "approved": false
         }
       },
