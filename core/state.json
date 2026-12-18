@@ -127,7 +127,7 @@
       }
     },
     "architecture-rules": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "1990542b6b3043757d1f28a62da272a4d6f0ff31552c088bfd77e0d19374790c",
