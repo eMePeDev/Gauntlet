@@ -50,7 +50,7 @@ don't silence them.
 ## Rule-pack results (ids starting with `GR-`)
 
 They come from `themis/rules/**/*.yaml`. Read the rule's yaml and its
-paired `.md` to learn its intent. Only three kinds are checked by code:
+paired `.md` to learn its intent. Only four kinds are checked by code:
 
 - `commit_message_pattern` — matches `params.pattern` against the subject
   of the **latest existing commit** (`git log -1`), not the one being
@@ -61,6 +61,14 @@ paired `.md` to learn its intent. Only three kinds are checked by code:
 - `diff_size_limit` — more added + removed lines than
   `max_changed_lines`: split the change into commits that each stand on
   their own, if it really is more than one flow.
+- `import_boundaries` — each `file:line` in the message is an added
+  import from one layer into a layer it may not depend on. Move the code
+  to the layer that owns it, or invert the dependency (an interface in
+  the inner layer, implemented outside); never reword the import to
+  dodge the pattern. "Invalid import_boundaries params" means the rule's
+  yaml is wrong, not the code: fix the rule. If the dependency is really
+  wanted, it is the user's call to record it as an exception in
+  `docs/architecture.md` and change the rule.
 
 Every other kind reports `PASS` with "no automated checker": it is
 guidance the agent follows by reading the rule.

@@ -12,6 +12,8 @@ from pathlib import Path
 
 import yaml
 
+from gauntlet import boundaries
+from gauntlet.boundaries import AddedLine
 from gauntlet.layout import CORE_DIR, SPECS_DIR
 from gauntlet.rules import RuleDefinition
 from gauntlet.state import ProjectState
@@ -43,14 +45,62 @@ def changed_files(root: Path, mode: str) -> list[str]:
     return [line for line in output.splitlines() if line]
 
 
-def diff_text(root: Path, mode: str) -> str:
+def _diff(root: Path, mode: str, options: list[str]) -> str:
+    diff = ["-c", "core.quotePath=false", "diff"]
     if mode == "staged":
-        return _run_git(root, ["diff", "--cached"]) or ""
+        return _run_git(root, [*diff, "--cached", *options]) or ""
     for range_spec in _RANGE_CANDIDATES:
-        output = _run_git(root, ["diff", range_spec])
+        output = _run_git(root, [*diff, *options, range_spec])
         if output is not None:
             return output
-    return _run_git(root, ["diff", _EMPTY_TREE, "HEAD"]) or ""
+    return _run_git(root, [*diff, *options, _EMPTY_TREE, "HEAD"]) or ""
+
+
+def diff_text(root: Path, mode: str) -> str:
+    return _diff(root, mode, [])
+
+
+_HUNK = re.compile(r"^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def _diff_path(header: str) -> str | None:
+    path = header[4:].rstrip("\n")
+    if path == "/dev/null":
+        return None
+    if path.startswith('"') and path.endswith('"'):
+        path = path[1:-1]
+    return path[2:] if path.startswith("b/") else path
+
+
+def added_lines(root: Path, mode: str) -> list[AddedLine]:
+    """Lines added by the change being checked, with their new position.
+
+    Same range as `diff_text`; `-M` so a pure rename adds no lines.
+    """
+    output = _diff(root, mode, ["-U0", "-M", "--no-color", "--no-ext-diff", "--src-prefix=a/", "--dst-prefix=b/"])
+    result: list[AddedLine] = []
+    path: str | None = None
+    old_left = new_left = 0
+    line_no = 0
+    for raw in output.split("\n"):
+        if old_left or new_left:
+            if raw.startswith("+"):
+                if path is not None:
+                    result.append(AddedLine(path, line_no, raw[1:]))
+                line_no += 1
+                new_left -= 1
+            elif raw.startswith("-"):
+                old_left -= 1
+            continue
+        if raw.startswith("+++ "):
+            path = _diff_path(raw)
+            continue
+        hunk = _HUNK.match(raw)
+        if hunk:
+            old_left = int(hunk.group(1)) if hunk.group(1) is not None else 1
+            new_left = int(hunk.group(3)) if hunk.group(3) is not None else 1
+            line_no = int(hunk.group(2))
+    return result
 
 
 def is_source_file(path: str) -> bool:
@@ -187,10 +237,21 @@ def _evaluate_diff_size_limit(root: Path, rule: RuleDefinition, mode: str) -> tu
     return True, f"diff changes {changed_lines} lines, within the limit"
 
 
+def _evaluate_import_boundaries(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    problem = boundaries.validate(rule.params)
+    if problem:
+        return False, f"Invalid import_boundaries params: {problem}"
+    violations = boundaries.check(added_lines(root, mode), rule.params, exists=lambda p: (root / p).is_file())
+    if violations:
+        return False, f"{len(violations)} forbidden import(s): " + "; ".join(violations)
+    return True, "no forbidden imports in added lines"
+
+
 _RULE_EVALUATORS = {
     "commit_message_pattern": _evaluate_commit_message_pattern,
     "path_requires_companion": _evaluate_path_requires_companion,
     "diff_size_limit": _evaluate_diff_size_limit,
+    "import_boundaries": _evaluate_import_boundaries,
 }
 
 

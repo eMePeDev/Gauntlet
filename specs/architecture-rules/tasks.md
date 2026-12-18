@@ -8,7 +8,7 @@ Each task is its own commit, run through the `task-loop` skill, and updates
 files are edited in `src/gauntlet/scaffold/` and refreshed here with
 `gauntlet init`.
 
-- [ ] **A — `import_boundaries` for Python.** `added_lines(root, mode)` in
+- [x] **A — `import_boundaries` for Python.** `added_lines(root, mode)` in
       `gates.py` from `git diff -U0 -M` over the same range as the other
       rule kinds; new pure `src/gauntlet/boundaries.py` with
       `extract_imports`, `resolve`, `layer_of`, `check` and `validate`

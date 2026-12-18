@@ -127,7 +127,7 @@
       }
     },
     "architecture-rules": {
-      "phase": "tasks",
+      "phase": "implement",
       "artifacts": {
         "specify": {
           "hash": "1990542b6b3043757d1f28a62da272a4d6f0ff31552c088bfd77e0d19374790c",
@@ -143,7 +143,7 @@
         },
         "tasks": {
           "hash": "8e6b2986b8fcfc6940f0f3cf71db634fb018a4e45de5169fcaed6cbe2bab60cb",
-          "approved": false
+          "approved": true
         }
       },
       "modules": [],

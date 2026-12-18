@@ -490,7 +490,7 @@ No feature argument — evaluates the whole project. Runs, in order:
    `themis/rules/` (not `themis/rules/builtin/`, and not recursive into
    subdirectories), each with `id`, `description`, `kind`,
    `default_strictness`, `params`. A project-local pack overrides a
-   built-in one of the same `id`. Only three `kind` values have an actual
+   built-in one of the same `id`. Only four `kind` values have an actual
    checker today (anything else is a no-op that always passes):
    - `commit_message_pattern` (`params.pattern`, a regex): fail if the
      latest commit's first line doesn't match.
@@ -499,6 +499,50 @@ No feature argument — evaluates the whole project. Runs, in order:
      glob, fail unless some changed file also matches the companion glob.
    - `diff_size_limit` (`params.max_changed_lines`): fail if the diff's
      changed-line count exceeds the limit.
+   - `import_boundaries`: fail if a line **added** by the change, in a
+     file that belongs to a layer, imports something that belongs to a
+     layer that layer may not depend on. Params:
+     - `layers` (required): `{layer: [glob, ...]}`. A path belongs to the
+       first layer (in file order) one of whose `fnmatch` globs matches
+       it; `*` also matches `/`. Paths outside every layer are never
+       checked and never count as a target.
+     - `forbidden` (required): `{layer: [layer, ...]}` — which layers each
+       layer must not import. Every name must be a key of `layers`.
+     - `python_roots` (optional): folders that hold top-level Python
+       packages, e.g. `["src"]`.
+     - `jvm_roots`, `aliases` (optional): lists of folders and a
+       `{prefix: folder}` mapping, accepted and validated (used by the
+       JS/TS and Java/Kotlin support).
+
+     Added lines are read from `git diff -U0 -M` over the same range as
+     the other rule kinds (staged index at `precommit`; the published
+     range at `prepush`/`ci`). `-M` detects renames, so a pure rename or
+     move adds no lines; an existing violation on a line the change does
+     not touch is not reported.
+
+     **Python** (`.py`, `.pyi`): a line matching `import a.b[ as x][, c]`
+     or `from <module> import <names>` yields the module and, for `from`,
+     `<module>.<name>` for each name on that line (so `from pkg import
+     mod` reaches `pkg/mod.py`); multi-line `from x import (` is caught by
+     its first line. An absolute module `a.b` is tried as `a/b.py` then
+     `a/b/__init__.py`, at the repository root and then under each
+     `python_roots` folder; a relative one (`.x`, `..x`) is resolved from
+     the importing file's folder. The first candidate that exists as a
+     file decides the target's layer; an import with no existing
+     candidate (standard library, third-party) is ignored.
+
+     Each violation reads `<file>:<line>: <layer> imports <layer>
+     (<the added line, stripped>)`, one per target layer per line; the
+     result message is `<n> forbidden import(s): ` followed by the
+     violations joined with `; `. With none, it passes with `no forbidden
+     imports in added lines`. Malformed params fail with `Invalid
+     import_boundaries params: <problem>`.
+
+     Detection is pattern-based, line by line, not a parser: an
+     import-shaped line inside a string or docstring counts, and dynamic
+     imports (`importlib.import_module(name)`, `__import__`) are never
+     seen; a Python namespace package (a folder with no `__init__.py`)
+     imported as a whole resolves to no file and is ignored.
 
    The other guardrail `kind`s documented in `themis/README.md`
    (`task_scope_limit`, `architecture_and_duplication_check_required`,
