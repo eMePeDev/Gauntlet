@@ -125,6 +125,24 @@
         "repo": "eMePeDev/Gauntlet",
         "number": 3
       }
+    },
+    "architecture-rules": {
+      "phase": "refined",
+      "artifacts": {
+        "specify": {
+          "hash": "1990542b6b3043757d1f28a62da272a4d6f0ff31552c088bfd77e0d19374790c",
+          "approved": false
+        },
+        "refined": {
+          "hash": "7402c47d81a149d44d07ae46ec6213471b900393df560608521026841930d54f",
+          "approved": false
+        }
+      },
+      "modules": [],
+      "issue": {
+        "repo": "eMePeDev/Gauntlet",
+        "number": 4
+      }
     }
   }
 }
