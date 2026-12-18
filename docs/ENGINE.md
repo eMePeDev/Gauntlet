@@ -102,7 +102,7 @@ directory it lives in:
 
 | Class | Files | Behaviour |
 |---|---|---|
-| user-owned (`scaffold/user/`) | `core/memory/constitution.md`, `themis.toml`, `themis/rules/GR-*.md` | written only when absent; an existing file is never changed |
+| user-owned (`scaffold/user/`) | `core/memory/constitution.md`, `themis.toml`, `themis/rules/GR-*.md`, `docs/architecture.md` | written only when absent; an existing file is never changed |
 | managed (`scaffold/managed/`) | `themis/README.md`, `themis/rules/builtin/GR-*.yaml`, `.claude/commands/gauntlet-*.md`, `.claude/skills/*/SKILL.md`, git hooks | always brought to this release's content |
 | never touched | `core/state.json`, everything under `specs/`, project guardrails `themis/rules/GR-*.yaml` | not read or written by `init` (`specs/` is created when absent) |
 
@@ -312,6 +312,10 @@ first). Writes `specs/<feature-id>/plan.md`:
 ## Approach
 
 [NEEDS CLARIFICATION: describe the technical approach]
+
+## Architecture fit
+
+[NEEDS CLARIFICATION: which layer of docs/architecture.md each new or changed module belongs to, the dependencies it adds, and any exception]
 
 ## Affected areas
 

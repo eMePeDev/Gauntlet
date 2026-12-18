@@ -4,6 +4,43 @@ Handoff record for the `implement` phase. Read this before starting work
 on `architecture-rules`; update it after every implemented task (newest
 first).
 
+## 2026-12-18 — task C done: architecture template, constitution principle, plan section
+
+**Done**
+- `scaffold/user/docs/architecture.md` (user-owned, `__PROJECT_NAME__`
+  title): Style, Layers table (empty, example in a comment), Dependency
+  rule (with how each row maps to an `import_boundaries` rule),
+  Where things go, Exceptions; all guidance in HTML comments, no
+  clarification marker.
+- Adopter constitution template: principle 8, "Code follows
+  `docs/architecture.md`". This repository's constitution is untouched.
+- `templates.render_plan`: `## Architecture fit` between Approach and
+  Affected areas; ENGINE.md's plan template matches; ENGINE.md's
+  ownership table lists `docs/architecture.md` as user-owned.
+- Tests: scaffold (created once, kept when edited, sections present, no
+  marker), constitution principle, plan heading order.
+
+**DoD shown**
+- Suite: 257 passed.
+- Throwaway repo: `gauntlet init` reported `created docs/architecture.md`;
+  after editing it, a second `init` reported `kept` and the file's
+  SHA-1 was unchanged; a fresh project's `gauntlet verdict --stage
+  precommit` passed (only soft WARNs); `gauntlet refined` wrote a plan
+  with Approach, Architecture fit, Affected areas, Risks in that order.
+  Existing `specs/*/plan.md` here are untouched (git status). Repo
+  deleted.
+
+**Broken, skipped or pending**
+- `gauntlet init` was not run in this repository during C, so no
+  template copy of `docs/architecture.md` lands here; task E writes the
+  real one.
+
+**Current state**
+- A, B, C checked; D, E open.
+
+**Next**
+- Task D: `architecture-review` skill and the quality-drift guardrail.
+
 ## 2026-12-18 — task B done: JavaScript/TypeScript and Java/Kotlin
 
 **Done**

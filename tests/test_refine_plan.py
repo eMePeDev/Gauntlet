@@ -52,3 +52,12 @@ def test_plan_allowed_once_refined_approved(tmp_path: Path) -> None:
     assert out == tmp_path / "specs" / "checkout" / "plan.md"
     data = json.loads((tmp_path / "core" / "state.json").read_text(encoding="utf-8"))
     assert data["features"]["checkout"]["artifacts"]["planned"]["approved"] is False
+
+
+def test_plan_template_has_architecture_fit_between_approach_and_affected_areas(tmp_path: Path) -> None:
+    from gauntlet.templates import render_plan
+
+    plan = render_plan("checkout")
+    headings = [line for line in plan.splitlines() if line.startswith("## ")]
+    assert headings == ["## Approach", "## Architecture fit", "## Affected areas", "## Risks"]
+    assert "docs/architecture.md" in plan

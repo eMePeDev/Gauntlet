@@ -40,7 +40,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       package import passes, an alias import is resolved and blocked; a
       Kotlin file importing an infrastructure package is blocked and a
       `java.util` import passes.
-- [ ] **C — architecture template, constitution principle, plan
+- [x] **C — architecture template, constitution principle, plan
       section.** `scaffold/user/docs/architecture.md` (Style, Layers
       table, Dependency rule, Where things go, Exceptions; guidance in
       HTML comments, how the table maps to an `import_boundaries` rule;

@@ -101,6 +101,10 @@ def render_plan(feature_id: str) -> str:
 
 {_CLARIFY}: describe the technical approach]
 
+## Architecture fit
+
+{_CLARIFY}: which layer of docs/architecture.md each new or changed module belongs to, the dependencies it adds, and any exception]
+
 ## Affected areas
 
 {_CLARIFY}: list files/modules this touches]

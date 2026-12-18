@@ -174,3 +174,29 @@ def test_dot_prefixed_segments_map_to_hidden_paths() -> None:
     assert str(_target_path(("dot-claude", "commands", "x.md"))) == ".claude/commands/x.md"
     assert str(_target_path(("themis", "dot-keep"))) == "themis/.keep"
     assert str(_target_path(("themis", "README.md"))) == "themis/README.md"
+
+
+def test_architecture_doc_is_user_owned_and_written_once(tmp_path: Path) -> None:
+    assert {str(f.target): f.ownership for f in iter_scaffold()}["docs/architecture.md"] == USER
+
+    report = apply_scaffold(tmp_path, "shop")
+
+    doc = tmp_path / "docs/architecture.md"
+    assert _statuses(report)["docs/architecture.md"] == CREATED
+    text = doc.read_text(encoding="utf-8")
+    assert text.startswith("# shop Architecture\n")
+    for section in ["## Style", "## Layers", "## Dependency rule", "## Where things go", "## Exceptions"]:
+        assert section in text
+    assert "import_boundaries" in text
+    assert "NEEDS CLARIFICATION" not in text
+
+    doc.write_text("# shop Architecture\n\nOurs.\n", encoding="utf-8")
+    report = apply_scaffold(tmp_path, "shop")
+    assert _statuses(report)["docs/architecture.md"] == KEPT
+    assert doc.read_text(encoding="utf-8") == "# shop Architecture\n\nOurs.\n"
+
+
+def test_adopter_constitution_points_to_architecture_doc(tmp_path: Path) -> None:
+    apply_scaffold(tmp_path, "shop")
+    constitution = (tmp_path / "core/memory/constitution.md").read_text(encoding="utf-8")
+    assert "8. **Code follows `docs/architecture.md`.**" in constitution

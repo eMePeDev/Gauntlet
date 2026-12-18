@@ -13,6 +13,7 @@ version: 1
 5. **Guardrails first.** Always search and use the skills and guardrails present in `themis/` before acting — this avoids repeating known bugs, avoids rework, and keeps the code clean and testable.
 6. **Scope discipline.** Never change code outside the current task's scope without explicit authorization, and never change code without a task backing it.
 7. **Design for the whole team, not just this machine.** Every feature must work for a teammate whose machine may not yet have the required dependencies installed, and for a session that does not yet have this project's enriched context. Never assume a binary, tool, or piece of context is present just because it happens to be available here and now — check for it, or degrade safely, so the same feature doesn't break inconsistently across people and machines.
+8. **Code follows `docs/architecture.md`.** New and changed code respects the layers and dependency rule declared there; changing the architecture means changing that document first, with the user's approval.
 
 ## Guardrail scoping
 
