@@ -5,9 +5,11 @@
 ## Guardrail
 
 Before closing a task, its changes must be checked against the project's
-architecture rules (constitution, ADRs, established patterns — see
-`mimir check-greenfield`) and scanned for logic that already exists
-elsewhere in the codebase. Compiling and passing the tests that already
+declared architecture — `docs/architecture.md` (layers, dependency rule,
+where things go, approved exceptions), plus the constitution and ADRs —
+and scanned for logic that already exists elsewhere in the codebase. The
+`architecture-review` skill walks both checks; in the plan phase it also
+fills the plan's "Architecture fit" section. Compiling and passing the tests that already
 exist is not enough: code can do both while still violating architecture
 or duplicating logic that should have been reused.
 
@@ -24,7 +26,13 @@ in isolation.
 
 ## Enforcement
 
-Soft instruction only for now — no automated check runs this yet.
+This guardrail itself is guidance: `gauntlet verdict` has no checker
+for its kind and always reports it as passing. Part of it can be
+enforced: a project that adds its own rule of kind `import_boundaries`
+(mapping `docs/architecture.md`'s Layers table) gets a hard check that
+no added line imports a forbidden layer. Placement and duplication stay
+with the agent and the `architecture-review` skill.
+
 Flag it when a task closes and:
 
 - new or changed code isn't checked against the project's stated
@@ -35,5 +43,5 @@ Flag it when a task closes and:
   architecture/duplication were never actually checked — a green test
   suite is not proof of architectural conformance.
 
-Once the verdict engine exists, this becomes a required check step
-alongside `GR-sensor-verified-done`, not a substitute for it.
+The review is a required step alongside `GR-sensor-verified-done`, not
+a substitute for it.

@@ -113,7 +113,10 @@ to its single commit) and `verdict-triage` (each gate's trigger, how to
 locate it and the fix that keeps it meaningful, for a blocked commit or
 push) and `add-guardrail` (a project guardrail's paired files, with
 `applies_to` checked against the constitution) and `public-push-check`
-(read-only scan of what a push or an issue sync would publish). Every scaffold skill opens with front matter whose
+(read-only scan of what a push or an issue sync would publish) and
+`architecture-review` (the plan's "Architecture fit" and each task's
+imports, placement and duplication checked against
+`docs/architecture.md`). Every scaffold skill opens with front matter whose
 `name` equals its folder and has a non-empty `description`, and selects
 guardrails by `applies_to`, never by naming a `GR-` id.
 

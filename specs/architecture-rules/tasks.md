@@ -54,7 +54,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       `gauntlet verdict --stage precommit` is not blocked by it;
       `gauntlet refined` in a temp project writes a plan with the
       sections in order; existing plans here are untouched.
-- [ ] **D — `architecture-review` skill and quality-drift guardrail.**
+- [x] **D — `architecture-review` skill and quality-drift guardrail.**
       `scaffold/managed/dot-claude/skills/architecture-review/SKILL.md`
       in the shared shape (plan: fill "Architecture fit" from
       `docs/architecture.md`; end of task: imports of changed files vs.

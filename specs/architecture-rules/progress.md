@@ -4,6 +4,48 @@ Handoff record for the `implement` phase. Read this before starting work
 on `architecture-rules`; update it after every implemented task (newest
 first).
 
+## 2026-12-18 — task D done: `architecture-review` skill, quality-drift guardrail
+
+**Done**
+- `scaffold/managed/dot-claude/skills/architecture-review/SKILL.md`
+  (shared shape, `user-invocable: true`, no guardrail id): reads
+  `docs/architecture.md` and stops on an empty template; plan phase
+  fills "Architecture fit"; end of task checks every import of changed
+  layered files (the verdict sees added lines only), placement against
+  the plan and "Where things go", and duplication by search; exceptions
+  go to the user and are recorded in the doc's Exceptions section.
+- Scaffold skill tests and `test_init_claude.py` expect it; ENGINE.md's
+  skills list names it.
+- Quality-drift guardrail: managed builtin yaml description, scaffold
+  user-owned prose and this repository's prose (byte-identical, as
+  `test_scaffold_files_are_byte_exact_copies_of_this_repo_guardrails`
+  requires) point to `docs/architecture.md`, `import_boundaries` and the
+  skill; `mimir check-greenfield` removed; Enforcement says the
+  guardrail is guidance and only a project `import_boundaries` rule is
+  checked by the verdict.
+
+**DoD shown**
+- Suite: 260 passed.
+- Throwaway repo: `gauntlet init` created
+  `.claude/skills/architecture-review/SKILL.md`; `grep -rn mimir` found
+  nothing there, nor in the scaffold and this repository's
+  quality-drift files. Repo deleted.
+
+**Broken, skipped or pending**
+- `gauntlet init` here also created the `docs/architecture.md`
+  template (untracked); left out of this commit — task E fills and
+  commits it.
+- Adopting projects keep their old user-owned prose (with the `mimir`
+  reference) until they edit it; the managed yaml description carries
+  the new pointers (plan risk, accepted).
+
+**Current state**
+- A–D checked; E open.
+
+**Next**
+- Task E: dogfood — this repository's `docs/architecture.md` and its
+  `import_boundaries` guardrail.
+
 ## 2026-12-18 — task C done: architecture template, constitution principle, plan section
 
 **Done**
