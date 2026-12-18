@@ -101,7 +101,7 @@
       }
     },
     "plugins": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "c03e9e9a6f318146526dae3661110fc51fead0143f044d99d2c9b303e1be7277",

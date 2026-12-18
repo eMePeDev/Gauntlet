@@ -3,6 +3,30 @@
 Handoff record per `GR-session-handoff`. Read this before starting work on
 `plugins`; update it after every implemented task.
 
+## 2026-12-18 — cartographer verified
+
+**Done**
+- cartographer 1.4.0 turned up installed at project scope, its marketplace
+  checked out at the pinned commit `a62d169…`, before the CLI update — so
+  the Claude Code that registered it (the desktop app's) already handled a
+  commit `ref`; the `claude` CLI on PATH was the 2.1.273 one.
+- `claude update`: 2.1.273 → 2.1.352. `gauntlet init` on this repo then
+  reported all six dependencies `present`, no warning (the 2.1.324 one is
+  gone), no install call, `git status` clean.
+
+**Broken, skipped or pending**
+- Still only exercised by the fake runner: Node via nvm, the Windows
+  commands, re-registering a marketplace at an older pin.
+
+**Current state**
+- `plugins` is `done` (`gauntlet done plugins`, the user's call); issue
+  eMePeDev/Gauntlet#3 closed as completed with `phase:done`.
+  `task-diff-sync` is hard again (agent-skills' dd43cda).
+
+**Next**
+- Nothing for this feature. Exercise nvm/Windows for real when a machine
+  without brew or a Windows one is at hand.
+
 ## 2026-12-17 — task C done (cartographer pending a Claude Code update)
 
 **Done**
