@@ -560,11 +560,12 @@ No feature argument — evaluates the whole project. Runs, in order:
    - `secret-scan`: fail if any added diff line matches an AWS key
      (`AKIA[0-9A-Z]{16}`), a private-key header, or an
      `api_key`/`secret`/`token`/`password` assignment pattern.
-2. **Configurable rule packs** — every `*.yaml` file directly under
-   `themis/rules/` (not `themis/rules/builtin/`, and not recursive into
+2. **Configurable rule packs** — every `*.yaml` file in
+   `themis/rules/builtin/` (shipped by `gauntlet init`) and directly under
+   `themis/rules/` (project-authored; not recursive into other
    subdirectories), each with `id`, `description`, `kind`,
    `default_strictness`, `params`. A project-local pack overrides a
-   built-in one of the same `id`. Only four `kind` values have an actual
+   built-in one of the same `id`. Only seven `kind` values have an actual
    checker today (anything else is a no-op that always passes):
    - `commit_message_pattern` (`params.pattern`, a regex): fail if the
      latest commit's first line doesn't match.
@@ -639,6 +640,27 @@ No feature argument — evaluates the whole project. Runs, in order:
      imports (`importlib.import_module(name)`, `__import__`) are never
      seen; a Python namespace package (a folder with no `__init__.py`)
      imported as a whole resolves to no file and is ignored.
+   - `toth_freshness` (no params): fail when a changed path outside
+     `toth/` matches a readable flow document's `covers` and that
+     document is not among the changed paths. Message: `Mapped flow(s)
+     may be stale: <document> covers <paths>, changed without it; … —
+     update the map, or confirm it still holds and refresh its
+     verified_at, in this commit.`
+   - `toth_references` (no params): over every flow document, fail on an
+     unreadable document, a `path::symbol` that does not resolve, a
+     `covers` glob matching no project file, or a `tests` path that does
+     not exist (see "Toth" above). Message: `<n> broken toth/
+     reference(s): ` followed by each `<document>: <problem>`, joined
+     with `; `. Project files are every file under the root except in
+     `.git`, `.venv`, `node_modules` and `__pycache__`.
+   - `toth_index` (no params): fail when `toth/README.md` is missing,
+     has no single well-ordered marker pair, or its block differs from
+     what `gauntlet toth index` writes (message ends `index is out of
+     date — run gauntlet toth index`).
+
+   All three pass with `no toth/ folder` when the project has none. They
+   ship as the built-in rules `GR-toth-freshness`, `GR-toth-references`
+   and `GR-toth-index`, all `soft`.
 
    The other guardrail `kind`s documented in `themis/README.md`
    (`task_scope_limit`, `architecture_and_duplication_check_required`,

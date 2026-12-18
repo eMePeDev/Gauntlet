@@ -12,11 +12,11 @@ from pathlib import Path
 
 from gauntlet import boundaries
 from gauntlet.boundaries import AddedLine
-from gauntlet.layout import CORE_DIR, SPECS_DIR
+from gauntlet import toth
+from gauntlet.layout import CORE_DIR, SPECS_DIR, TOTH_DIR
 from gauntlet.rules import RuleDefinition
 from gauntlet.state import ProjectState
 from gauntlet.templates import CLARIFY_MARKER
-from gauntlet.toth import parse_front_matter
 
 _EXCLUDED_EXTENSIONS = {".md", ".toml", ".lock", ".json", ".yaml", ".yml"}
 _EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -165,7 +165,7 @@ def gate_constitution_compliance(root: Path, state: ProjectState, mode: str) -> 
     constitution_path = root / CORE_DIR / "memory" / "constitution.md"
     if not constitution_path.exists():
         return True, "no constitution to enforce"
-    front_matter, error = parse_front_matter(constitution_path.read_text(encoding="utf-8"))
+    front_matter, error = toth.parse_front_matter(constitution_path.read_text(encoding="utf-8"))
     if error:
         return False, f"{CORE_DIR}/memory/constitution.md: {error}"
     if not front_matter.get("requires_tests"):
@@ -242,11 +242,58 @@ def _evaluate_import_boundaries(root: Path, rule: RuleDefinition, mode: str) -> 
     return True, "no forbidden imports in added lines"
 
 
+_NO_TOTH = "no toth/ folder"
+
+
+def _evaluate_toth_freshness(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    if not (root / TOTH_DIR).is_dir():
+        return True, _NO_TOTH
+    files = changed_files(root, mode)
+    code = [f for f in files if not f.startswith(f"{TOTH_DIR}/")]
+    stale = [
+        f"{flow.path} covers {', '.join(matched)}, changed without it"
+        for flow, matched in toth.flows_covering(toth.load_flows(root), code)
+        if flow.path not in files
+    ]
+    if stale:
+        return False, "Mapped flow(s) may be stale: " + "; ".join(stale) + " — update the map, or confirm it still holds and refresh its verified_at, in this commit."
+    return True, "no covered file changed without its flow document"
+
+
+def _evaluate_toth_references(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    if not (root / TOTH_DIR).is_dir():
+        return True, _NO_TOTH
+    flows = toth.load_flows(root)
+    files = toth.project_files(root)
+    problems = [problem for flow in flows for problem in toth.reference_problems(root, flow, files)]
+    if problems:
+        return False, f"{len(problems)} broken toth/ reference(s): " + "; ".join(problems)
+    return True, f"every reference in {len(flows)} flow document(s) resolves"
+
+
+def _evaluate_toth_index(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    if not (root / TOTH_DIR).is_dir():
+        return True, _NO_TOTH
+    readme = root / TOTH_DIR / toth.README
+    if not readme.is_file():
+        return False, f"{TOTH_DIR}/{toth.README} is missing — `gauntlet init` creates it."
+    text = readme.read_text(encoding="utf-8")
+    updated = toth.replace_index_block(text, toth.render_index(root))
+    if updated is None:
+        return False, f"{TOTH_DIR}/{toth.README} has no single '{toth.INDEX_START}' / '{toth.INDEX_END}' pair."
+    if updated != text:
+        return False, f"{TOTH_DIR}/{toth.README} index is out of date — run `gauntlet toth index`."
+    return True, "toth/README.md index is up to date"
+
+
 _RULE_EVALUATORS = {
     "commit_message_pattern": _evaluate_commit_message_pattern,
     "path_requires_companion": _evaluate_path_requires_companion,
     "diff_size_limit": _evaluate_diff_size_limit,
     "import_boundaries": _evaluate_import_boundaries,
+    "toth_freshness": _evaluate_toth_freshness,
+    "toth_references": _evaluate_toth_references,
+    "toth_index": _evaluate_toth_index,
 }
 
 

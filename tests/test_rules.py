@@ -22,6 +22,9 @@ def test_load_rule_packs_returns_all_builtins() -> None:
         "GR-sensor-verified-done",
         "GR-session-handoff",
         "GR-verify-before-done",
+        "GR-toth-freshness",
+        "GR-toth-references",
+        "GR-toth-index",
     }
     assert builtin_ids <= ids
 

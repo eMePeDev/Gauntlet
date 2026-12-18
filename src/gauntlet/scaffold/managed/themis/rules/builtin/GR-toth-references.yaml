@@ -1,0 +1,7 @@
+id: GR-toth-references
+description: "Every path::symbol reference, covers glob and test path in a toth/ flow document must still match the code."
+kind: toth_references
+default_strictness: soft
+applies_to:
+  phase: [implement, commit]
+params: {}

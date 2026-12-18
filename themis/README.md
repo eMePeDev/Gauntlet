@@ -77,6 +77,9 @@ another guardrail's prose, an agent's own notes).
 | `GR-verify-before-done`   | implement, testing     | completion is checked against the Definition of Done         |
 | `GR-no-quality-drift`     | implement              | architecture rules and duplication are checked before closing |
 | `GR-large-diff-warning`   | implement, commit      | warns on unusually large single changes                      |
+| `GR-toth-freshness`       | implement, commit      | a change to code a `toth/` flow covers updates that flow's document |
+| `GR-toth-references`      | implement, commit      | `toth/` references, `covers` globs and test paths still match the code |
+| `GR-toth-index`           | implement, commit      | `toth/README.md`'s index lists every module and flow          |
 | `GR-ownership-boundary`   | (all — no `applies_to`) | changes belonging to another module/project are handed off, not edited in place |
 
 All are `default_strictness: soft` today — advisory, not blocking. An

@@ -32,7 +32,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       exit 1 with no `toth/`. `gauntlet toth index` rewrites the block;
       exit 1 without markers. The constitution gate still passes (shared
       parser). `GR-import-layers` passes on the commit.
-- [ ] **B — The three rule kinds.** `toth_freshness`, `toth_references`,
+- [x] **B — The three rule kinds.** `toth_freshness`, `toth_references`,
       `toth_index` in `gates.py`'s `_RULE_EVALUATORS`, each passing with
       "no toth/ folder" when there is none; built-in rules
       `GR-toth-freshness`, `GR-toth-references`, `GR-toth-index`

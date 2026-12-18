@@ -1,0 +1,7 @@
+id: GR-toth-index
+description: "The index block of toth/README.md must list every module and flow, as gauntlet toth index writes it."
+kind: toth_index
+default_strictness: soft
+applies_to:
+  phase: [implement, commit]
+params: {}

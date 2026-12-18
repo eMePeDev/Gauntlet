@@ -50,7 +50,7 @@ don't silence them.
 ## Rule-pack results (ids starting with `GR-`)
 
 They come from `themis/rules/**/*.yaml`. Read the rule's yaml and its
-paired `.md` to learn its intent. Only four kinds are checked by code:
+paired `.md` to learn its intent. Only seven kinds are checked by code:
 
 - `commit_message_pattern` — matches `params.pattern` against the subject
   of the **latest existing commit** (`git log -1`), not the one being
@@ -69,6 +69,15 @@ paired `.md` to learn its intent. Only four kinds are checked by code:
   yaml is wrong, not the code: fix the rule. If the dependency is really
   wanted, it is the user's call to record it as an exception in
   `docs/architecture.md` and change the rule.
+- `toth_freshness` — a changed file is covered by a `toth/` flow document
+  that the change does not include. Read the document against the new
+  code; update what changed, and refresh its `verified_at` either way, in
+  the same commit. Never widen or drop `covers` just to silence it.
+- `toth_references` — a flow document cites a file or symbol that no
+  longer exists, a `covers` glob or `tests` path matches nothing, or its
+  front matter is unreadable. Fix the document to describe the code as it
+  is now (map again where the flow changed).
+- `toth_index` — run `gauntlet toth index` and commit `toth/README.md`.
 
 Every other kind reports `PASS` with "no automated checker": it is
 guidance the agent follows by reading the rule.

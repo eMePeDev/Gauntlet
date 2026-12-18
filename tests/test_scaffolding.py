@@ -33,6 +33,9 @@ BUILTIN_IDS = {
     "GR-sensor-verified-done",
     "GR-session-handoff",
     "GR-verify-before-done",
+    "GR-toth-freshness",
+    "GR-toth-references",
+    "GR-toth-index",
 }
 
 
