@@ -36,6 +36,7 @@ BUILTIN_IDS = {
     "GR-toth-freshness",
     "GR-toth-references",
     "GR-toth-index",
+    "GR-toth-consult",
 }
 
 

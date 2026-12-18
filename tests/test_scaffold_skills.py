@@ -11,7 +11,7 @@ import yaml
 SKILLS_DIR = Path(__file__).resolve().parents[1] / "src/gauntlet/scaffold/managed/dot-claude/skills"
 SKILL_FILES = sorted(SKILLS_DIR.glob("*/SKILL.md"))
 # Skills added by agent-skills and architecture-rules; they must be invocable by name.
-USER_INVOCABLE = {"task-loop", "verdict-triage", "add-guardrail", "public-push-check", "architecture-review"}
+USER_INVOCABLE = {"task-loop", "verdict-triage", "add-guardrail", "public-push-check", "architecture-review", "toth"}
 GUARDRAIL_ID = re.compile(r"GR-[a-z0-9]")
 
 
@@ -65,3 +65,45 @@ def test_add_guardrail_lists_every_evaluated_kind() -> None:
     text = (SKILLS_DIR / "add-guardrail/SKILL.md").read_text(encoding="utf-8")
     for kind in _RULE_EVALUATORS:
         assert f"`{kind}`" in text, kind
+
+
+TOTH_TEMPLATES = SKILLS_DIR / "toth/templates"
+
+
+@pytest.mark.parametrize("name", ["flow.md", "module.md"])
+def test_toth_templates_hold_no_clarification_marker(name: str) -> None:
+    assert "NEEDS CLARIFICATION" not in (TOTH_TEMPLATES / name).read_text(encoding="utf-8")
+
+
+def test_filled_flow_template_passes_reference_checks(tmp_path: Path) -> None:
+    from gauntlet import toth
+
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "sync.py").write_text("def push():\n    pass\n", encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_sync.py").write_text("", encoding="utf-8")
+    text = (TOTH_TEMPLATES / "flow.md").read_text(encoding="utf-8")
+    filled = (
+        text.replace("<module>", "app")
+        .replace("<flow>", "sync")
+        .replace("<glob of a file whose change can change this flow>", "src/*.py")
+        .replace("<commit sha this map was checked against>", "abc123")
+        .replace("<path of a test that exercises this flow>", "tests/test_sync.py")
+        .replace("<path/to/file.ext>::<symbol>", "src/sync.py::push")
+    )
+    doc = tmp_path / "toth" / "app" / "sync.md"
+    doc.parent.mkdir(parents=True)
+    doc.write_text(filled, encoding="utf-8")
+
+    flows = toth.load_flows(tmp_path)
+
+    assert [f.error for f in flows] == [None]
+    assert toth.reference_problems(tmp_path, flows[0]) == []
+    assert "src/sync.py::push" in filled
+
+
+def test_unfilled_flow_template_has_no_false_references(tmp_path: Path) -> None:
+    from gauntlet import toth
+
+    text = (TOTH_TEMPLATES / "flow.md").read_text(encoding="utf-8")
+    assert toth._REFERENCE.findall(text) == []

@@ -15,7 +15,7 @@ from gauntlet.scaffolding import (
 )
 
 COMMANDS = {f"gauntlet-{phase}.md" for phase in ("specify", "refine", "plan", "tasks", "implement")}
-SKILLS = {"spec-cost-tracking/SKILL.md", "harness-bootstrap/SKILL.md", "task-loop/SKILL.md", "verdict-triage/SKILL.md", "add-guardrail/SKILL.md", "public-push-check/SKILL.md", "architecture-review/SKILL.md"}
+SKILLS = {"spec-cost-tracking/SKILL.md", "harness-bootstrap/SKILL.md", "task-loop/SKILL.md", "verdict-triage/SKILL.md", "add-guardrail/SKILL.md", "public-push-check/SKILL.md", "architecture-review/SKILL.md", "toth/SKILL.md", "toth/templates/flow.md", "toth/templates/module.md"}
 REMOVED = re.compile(r"check-greenfield|add-guardrail|add-skill|atlas|Sanctum|gauntlet themis")
 
 

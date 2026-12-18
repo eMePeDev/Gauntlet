@@ -120,7 +120,10 @@ push) and `add-guardrail` (a project guardrail's paired files, with
 (read-only scan of what a push or an issue sync would publish) and
 `architecture-review` (the plan's "Architecture fit" and each task's
 imports, placement and duplication checked against
-`docs/architecture.md`). Every scaffold skill opens with front matter whose
+`docs/architecture.md`) and `toth` (consult the `toth/` flows a spec,
+plan, task list or code change touches, mapping missing ones first from
+the code; ships `templates/flow.md` and `templates/module.md`, which hold
+no clarification marker). Every scaffold skill opens with front matter whose
 `name` equals its folder and has a non-empty `description`, and selects
 guardrails by `applies_to`, never by naming a `GR-` id.
 

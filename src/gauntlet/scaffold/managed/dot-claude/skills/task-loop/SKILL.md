@@ -35,7 +35,10 @@ never merge two loops into one.
 3. **Start the clock.** `date -u +%Y-%m-%dT%H:%M:%SZ`, plus the token
    figure if one is available (see the `spec-cost-tracking` skill).
 4. **Implement only this task**, matching `docs/ENGINE.md` for anything it
-   specifies. Anything the task does not cover — a bug spotted in
+   specifies. Before editing existing code, read the `toth/` flow
+   documents the plan's "Flows affected" lists for it (the `toth` skill,
+   Consult); when the task changes a flow's behaviour, update that
+   document — and its `verified_at` — in this task's commit. Anything the task does not cover — a bug spotted in
    passing, a design choice the plan left open, a change in another
    project — stop and ask the user, or note it for `progress.md`.
 5. **Test and demonstrate.** Run the project's full test suite. Then

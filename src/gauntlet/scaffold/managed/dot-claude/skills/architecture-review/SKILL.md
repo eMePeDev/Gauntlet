@@ -39,7 +39,9 @@ duplication.
    module in the plan: its layer (by the table's paths), the
    dependencies it adds and that each is allowed ("May depend on"), and
    any exception. A needed exception is not written as settled: list it
-   and stop for the user (step 6).
+   and stop for the user (step 6). Fill "Flows affected" alongside it,
+   from the `toth` skill's Consult part: the flow documents the change
+   reads, maps or changes.
 4. **End of a task — dependencies and placement.** List the task's
    changed files (`git diff --name-only` for staged or unstaged work).
    For each file in a layer, read its imports (all of them, not only the

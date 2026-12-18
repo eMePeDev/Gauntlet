@@ -1,0 +1,7 @@
+id: GR-toth-consult
+description: "Before deciding anything about existing code — a spec, a plan, a task list or a code change — consult its mapped flows in toth/, map a flow that has none first, and bring its unknowns to the user instead of assuming."
+kind: toth_consult
+default_strictness: soft
+applies_to:
+  phase: [specify, plan, tasks, implement]
+params: {}

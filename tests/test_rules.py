@@ -25,6 +25,7 @@ def test_load_rule_packs_returns_all_builtins() -> None:
         "GR-toth-freshness",
         "GR-toth-references",
         "GR-toth-index",
+        "GR-toth-consult",
     }
     assert builtin_ids <= ids
 

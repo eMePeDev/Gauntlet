@@ -3,6 +3,41 @@
 Handoff record for the `flow-map` feature (`GR-session-handoff`). Newest
 entry first.
 
+## 2026-12-18 — task E done
+
+**Done**
+- Managed skill `toth` (`.claude/skills/toth/SKILL.md`), with a Consult
+  part (find, read, check `verified_at` against `git log`, map what is
+  missing, carry unknowns to the user as Open Questions / Risks /
+  questions) and a Map part; templates `templates/flow.md` and
+  `templates/module.md` with `<...>` placeholders only.
+- Built-in guidance rule `GR-toth-consult` (kind `toth_consult`, soft,
+  phases specify, plan, tasks, implement) and its document.
+- Command wrappers `gauntlet-specify`, `gauntlet-plan`, `gauntlet-tasks`
+  send the agent to the `toth` skill; `task-loop` reads the plan's flows
+  before editing and updates their documents in the task's commit;
+  `architecture-review` fills "Flows affected" with "Architecture fit".
+- ENGINE.md lists the skill. Copies refreshed here with `gauntlet init`.
+- Tests: `SKILLS`, `USER_INVOCABLE` and the built-in id sets; templates
+  free of the marker; a filled flow template passes the reference checks
+  and the unfilled one yields no false reference; 318 pass.
+- DoD shown: `gauntlet init` in a throwaway repository installs the skill
+  and its templates; its verdict lists `GR-toth-consult` as guidance
+  ("no automated checker"); `tests/test_scaffold_drift.py` passes. The
+  Claude Code session in this repository picked the new skill up.
+
+**Broken, skipped or pending**
+- `gauntlet init` here also created `toth/README.md` and
+  `toth/glossary.md` (user-owned). They are left out of this commit,
+  uncommitted, for task F.
+
+**Current state**
+- Gauntlet has an empty `toth/` (uncommitted); every `GR-toth-*` rule
+  passes on it.
+
+**Next**
+- Task F: map Gauntlet's issue-sync flow with the `toth` skill.
+
 ## 2026-12-18 — task D done
 
 **Done**
