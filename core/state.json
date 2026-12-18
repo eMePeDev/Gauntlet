@@ -127,7 +127,7 @@
       }
     },
     "architecture-rules": {
-      "phase": "planned",
+      "phase": "tasks",
       "artifacts": {
         "specify": {
           "hash": "1990542b6b3043757d1f28a62da272a4d6f0ff31552c088bfd77e0d19374790c",
@@ -139,6 +139,10 @@
         },
         "planned": {
           "hash": "2ef08e5d548e456fd47a11a9d81fd4fc0249fdf66a44f85c7896e5abf7cc12f9",
+          "approved": true
+        },
+        "tasks": {
+          "hash": "8e6b2986b8fcfc6940f0f3cf71db634fb018a4e45de5169fcaed6cbe2bab60cb",
           "approved": false
         }
       },
