@@ -3,6 +3,41 @@
 Handoff record for the `flow-map` feature (`GR-session-handoff`). Newest
 entry first.
 
+## 2026-12-18 — task F done: all flow-map tasks (A–F) complete
+
+**Done**
+- Gauntlet's own `toth/`, mapped with the `toth` skill:
+  `toth/cli/issue-sync.md` (entry point `cli.py::_sync_quietly` from every
+  phase command; steps through `issues.reconcile` and `github.GhClient`;
+  a sequence diagram and a flowchart; state and data; side effects with
+  reversibility; invariants; pitfalls with fix commit `1a8b83f`;
+  unknowns), module READMEs for `cli`, `issues` and `github`, five
+  glossary terms, the index from `gauntlet toth index`. `toth/README.md`
+  and `toth/glossary.md` are the ones `gauntlet init` created in task E.
+- DoD shown: `gauntlet toth find src/gauntlet/issues.py` prints the flow;
+  `gauntlet verdict --stage precommit` passes with every `GR-toth-*` rule
+  (every reference resolves); a scratch edit to `src/gauntlet/issues.py`
+  staged alone warned through `GR-toth-freshness`, then was discarded.
+
+**Broken, skipped or pending**
+- Unknowns the map records, for the user: `gh api --paginate` on the
+  comments endpoint with more than one page (possible multi-array
+  output), GitHub body normalization beyond CRLF/trailing newlines, more
+  than 1000 labels, concurrent syncs.
+- The flow covers `src/gauntlet/cli.py`, which most features change: the
+  freshness rule will warn often there. It is soft by design.
+- Follow-ups noted earlier, not part of this feature: a never-pushed
+  feature branch skips the up-to-date check (task C); stale "no
+  automated check" prose in older built-in guardrail documents (task B).
+- `gauntlet done flow-map` is the user's call.
+
+**Current state**
+- Every task is checked; the feature is still in `implement`.
+
+**Next**
+- The user decides on `gauntlet done flow-map` (closes issue #5) and on
+  pushing.
+
 ## 2026-12-18 — task E done
 
 **Done**

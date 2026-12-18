@@ -98,7 +98,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       the clarification marker; a flow written from `templates/flow.md`
       with its placeholders filled passes `toth_references`;
       `gauntlet verdict` lists `GR-toth-consult` as guidance.
-- [ ] **F — Dogfood: map Gauntlet's issue-sync flow.** Using the `toth`
+- [x] **F — Dogfood: map Gauntlet's issue-sync flow.** Using the `toth`
       skill: `toth/README.md`, `toth/glossary.md`, `toth/cli/README.md`,
       `toth/issues/README.md` and `toth/cli/issue-sync.md` (entry point
       `cli.py::_sync_quietly`; steps through `issues.py` and
