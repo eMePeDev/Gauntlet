@@ -153,7 +153,7 @@
       }
     },
     "flow-map": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "d356350a2dce4ca4ee06c16ef2d57f16dbe6384a38cfa11f946e808629e45cd1",
