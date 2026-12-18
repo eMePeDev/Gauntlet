@@ -153,7 +153,7 @@
       }
     },
     "flow-map": {
-      "phase": "planned",
+      "phase": "tasks",
       "artifacts": {
         "specify": {
           "hash": "d356350a2dce4ca4ee06c16ef2d57f16dbe6384a38cfa11f946e808629e45cd1",
@@ -165,6 +165,10 @@
         },
         "planned": {
           "hash": "217a4b07f1ba8b2fb663c9da3d0ef1b92f50feb11c2299177f859cb57fe5fd9a",
+          "approved": true
+        },
+        "tasks": {
+          "hash": "ad63e48888c185e5c4a94346f71affbdf57a46e4c7a193598be73f1b4c3d7602",
           "approved": false
         }
       },
