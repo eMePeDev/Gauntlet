@@ -75,7 +75,7 @@
       "modules": []
     },
     "agent-skills": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "cee96e185ae380fcd5e2dcd22aa08259efd8c83196b6e5285c7d348b2b617657",
