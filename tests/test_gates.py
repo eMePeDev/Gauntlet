@@ -171,3 +171,14 @@ def test_gate_secret_scan_blocks_on_aws_key(tmp_path: Path) -> None:
     passed, message = gate_secret_scan(tmp_path, _empty_state(tmp_path), "staged")
     assert passed is False
     assert "credential" in message
+
+
+def test_gate_constitution_compliance_fails_on_broken_front_matter(tmp_path: Path) -> None:
+    core = tmp_path / "core" / "memory"
+    core.mkdir(parents=True)
+    (core / "constitution.md").write_text("---\nrequires_tests: [true\n---\n# Constitution\n", encoding="utf-8")
+
+    passed, message = gate_constitution_compliance(tmp_path, _empty_state(tmp_path), "staged")
+
+    assert passed is False
+    assert message.startswith("core/memory/constitution.md: front matter is not valid YAML")

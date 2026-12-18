@@ -10,14 +10,13 @@ import re
 import subprocess
 from pathlib import Path
 
-import yaml
-
 from gauntlet import boundaries
 from gauntlet.boundaries import AddedLine
 from gauntlet.layout import CORE_DIR, SPECS_DIR
 from gauntlet.rules import RuleDefinition
 from gauntlet.state import ProjectState
 from gauntlet.templates import CLARIFY_MARKER
+from gauntlet.toth import parse_front_matter
 
 _EXCLUDED_EXTENSIONS = {".md", ".toml", ".lock", ".json", ".yaml", ".yml"}
 _EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
@@ -110,15 +109,6 @@ def is_source_file(path: str) -> bool:
     return p.suffix not in _EXCLUDED_EXTENSIONS
 
 
-def _parse_front_matter(content: str) -> dict:
-    if not content.startswith("---"):
-        return {}
-    end = content.find("\n---", 3)
-    if end == -1:
-        return {}
-    return yaml.safe_load(content[3:end]) or {}
-
-
 def gate_phase_order(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
     files = changed_files(root, mode)
     if not any(is_source_file(f) for f in files):
@@ -175,7 +165,9 @@ def gate_constitution_compliance(root: Path, state: ProjectState, mode: str) -> 
     constitution_path = root / CORE_DIR / "memory" / "constitution.md"
     if not constitution_path.exists():
         return True, "no constitution to enforce"
-    front_matter = _parse_front_matter(constitution_path.read_text(encoding="utf-8"))
+    front_matter, error = parse_front_matter(constitution_path.read_text(encoding="utf-8"))
+    if error:
+        return False, f"{CORE_DIR}/memory/constitution.md: {error}"
     if not front_matter.get("requires_tests"):
         return True, "requires_tests is not set"
     files = changed_files(root, mode)

@@ -16,6 +16,7 @@ params:
       - "src/gauntlet/layout.py"
       - "src/gauntlet/github.py"
       - "src/gauntlet/boundaries.py"
+      - "src/gauntlet/toth.py"
     command:
       - "src/gauntlet/phases.py"
       - "src/gauntlet/verdict.py"
@@ -23,6 +24,7 @@ params:
       - "src/gauntlet/issues.py"
       - "src/gauntlet/scaffolding.py"
       - "src/gauntlet/plugins.py"
+      - "src/gauntlet/flows.py"
     cli:
       - "src/gauntlet/cli.py"
   forbidden:

@@ -8,7 +8,7 @@ Each task is its own commit, run through the `task-loop` skill, and updates
 files are edited in `src/gauntlet/scaffold/` and refreshed here with
 `gauntlet init`.
 
-- [ ] **A — Toth format and the `toth` commands.** `layout.TOTH_DIR`;
+- [x] **A — Toth format and the `toth` commands.** `layout.TOTH_DIR`;
       new base module `src/gauntlet/toth.py` (`parse_front_matter`
       returning the data or the parse error, `FlowDoc`, `load_flows`,
       `flows_covering`, `render_index`, `replace_index_block`,

@@ -17,8 +17,8 @@ use it, and the CLI is the only place that wires commands together.
 
 | Layer | Paths | May depend on |
 |---|---|---|
-| base | `src/gauntlet/__init__.py`, `state.py`, `config.py`, `rules.py`, `templates.py`, `layout.py`, `github.py`, `boundaries.py` (all under `src/gauntlet/`) | base |
-| command | `src/gauntlet/` `phases.py`, `verdict.py`, `gates.py`, `issues.py`, `scaffolding.py`, `plugins.py` | command, base |
+| base | `src/gauntlet/__init__.py`, `state.py`, `config.py`, `rules.py`, `templates.py`, `layout.py`, `github.py`, `boundaries.py`, `toth.py` (all under `src/gauntlet/`) | base |
+| command | `src/gauntlet/` `phases.py`, `verdict.py`, `gates.py`, `issues.py`, `scaffolding.py`, `plugins.py`, `flows.py` | command, base |
 | cli | `src/gauntlet/cli.py` | command, base |
 
 The scaffold (`src/gauntlet/scaffold/`) is data shipped to adopting
@@ -39,6 +39,9 @@ line a commit adds.
 - On-disk formats, schemas and paths (state, config, rules, templates,
   folder names): base modules. A pure function with no project knowledge
   (such as `boundaries.py`'s import parsing) is base too.
+- The Toth knowledge base's on-disk format (`toth/` flow documents,
+  front matter, index, references): `toth.py`; the `gauntlet toth`
+  subcommands' behaviour: `flows.py`.
 - GitHub access: `github.py` (the `gh` client); issue content and sync
   logic: `issues.py`.
 - Verdict gates and rule-kind evaluators: `gates.py`; their orchestration

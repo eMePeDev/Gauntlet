@@ -8,11 +8,13 @@ simply aren't registered here yet.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import typer
 
 from gauntlet.config import GauntletConfig
+from gauntlet.flows import TothError, run_toth_find, run_toth_index
 from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, parse_ref, validate_repo
 from gauntlet.layout import SPECS_DIR
 from gauntlet.issues import block_content, reconcile, render_block
@@ -35,6 +37,9 @@ app = typer.Typer(
 )
 
 _PATH_OPTION = typer.Option(".", "--path", help="Project root.")
+
+toth_app = typer.Typer(help="The Toth knowledge base: mapped flows under toth/.", no_args_is_help=True)
+app.add_typer(toth_app, name="toth")
 
 
 def _root(path: str) -> Path:
@@ -415,6 +420,44 @@ def verdict(
     typer.echo(format_json(results) if as_json else format_human(results))
     if not verdict_passed(results):
         raise typer.Exit(code=1)
+
+
+@toth_app.command("find")
+def toth_find(
+    paths: list[str] = typer.Argument(..., help="Files to look up, relative to the project root."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+    path: str = _PATH_OPTION,
+) -> None:
+    """List the mapped flows whose `covers` match any of the given files."""
+    root = _root(path)
+    try:
+        matches, warnings = run_toth_find(root, paths)
+    except TothError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1)
+    for warning in warnings:
+        _warn(warning)
+    if as_json:
+        typer.echo(json.dumps([{"path": m.path, "title": m.title, "matched": m.matched} for m in matches], indent=2))
+        return
+    if not matches:
+        typer.echo(f"no mapped flow covers {' '.join(paths)}")
+        return
+    for match in matches:
+        typer.echo(f"{match.path} — {match.title} — covers {', '.join(match.matched)}")
+
+
+@toth_app.command("index")
+def toth_index(path: str = _PATH_OPTION) -> None:
+    """Rewrite the index block of toth/README.md from the flow documents."""
+    root = _root(path)
+    try:
+        readme, changed = run_toth_index(root)
+    except TothError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=1)
+    rel = readme.relative_to(root).as_posix()
+    typer.echo(f"Updated {rel}" if changed else f"{rel} index is up to date")
 
 
 if __name__ == "__main__":

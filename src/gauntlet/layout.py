@@ -5,3 +5,4 @@ from __future__ import annotations
 CORE_DIR = "core"
 SPECS_DIR = "specs"
 GUARDRAILS_DIR = "themis"
+TOTH_DIR = "toth"

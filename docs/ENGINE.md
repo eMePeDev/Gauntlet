@@ -86,6 +86,10 @@ specs/<feature-id>/
   tasks.md                   # written by `tasks`, standalone (no modules) mode
   tasks/<module>/task-NN.md  # written by `tasks`/`tasks-add`, hub mode only
   cost.md                    # append-only, written by the spec-cost-tracking skill, not this engine
+toth/                        # the Toth knowledge base: see `gauntlet toth` below
+  README.md                  # index block rewritten by `gauntlet toth index`
+  <module>/README.md         # the module's overview
+  <module>/<flow>.md         # one mapped flow
 ```
 
 `gauntlet init` also writes `themis/`, `.claude/` and the git hooks; see
@@ -474,6 +478,68 @@ the command's exit code is unchanged. A reconcile failure ends with "run
 an issue and `gauntlet link` it. With the opt-in off nothing is called
 (a `--repo` given anyway is reported as ignored).
 
+### Toth: `toth/` and `gauntlet toth find|index`
+
+`toth/` is the project's knowledge base of mapped flows: the source of
+truth for how the code behaves, as `docs/architecture.md` is for how it is
+structured. `toth/<module>/<flow>.md` maps one process or flow
+(`<module>` and `<flow>` are lowercase words joined by `-`); a module's
+`README.md` is its overview and is never read as a flow. A flow spanning
+modules lives under the module of its entry point. A project without
+`toth/` is valid.
+
+A flow document starts with YAML front matter:
+
+```markdown
+---
+module: <module>          # must equal the folder name
+flow: <flow>              # must equal the file name without .md
+covers: [<glob>, ...]     # files whose change may change this flow (fnmatch; `*` also matches `/`)
+verified_at: <commit sha> # the commit this map was checked against
+tests: [<path>, ...]      # tests that exercise this flow
+---
+# Flow: <title>
+## Purpose
+## Entry point
+## Steps            numbered; each cites `path::symbol`
+## Diagram          a Mermaid sequenceDiagram; a flowchart too when it branches
+## State and data
+## Side effects     table: category | effect | reversible
+## Invariants
+## Pitfalls         each with its fix commit
+## Unknowns
+```
+
+A document is **unreadable** when its front matter is missing, not valid
+YAML or not a mapping, when `module`/`flow` disagree with its location,
+or when `covers`/`tests` is not a list of strings. The title is the
+`# Flow:` heading (the file name when there is none).
+
+A **reference** is `` `path::symbol` `` in backticks, the path relative
+to the project root and containing a `.` or `/` (so `` `std::vec` `` is
+not one). It resolves when the file exists and the symbol's last
+`.`-separated part occurs in it as a whole word — a textual check, the
+same for every language.
+
+`gauntlet toth find <path>... [--json] [--path <root>]` prints each
+readable flow whose `covers` matches any given path (relative to the
+project root; absolute paths inside it are made relative), one line per
+flow: `<document> — <title> — covers <matched paths>`. With `--json`: a
+list of `{"path", "title", "matched"}`. No match: prints `no mapped flow
+covers <paths>` (or `[]`) and exits 0. Each unreadable document is
+reported as one `warning: <document> skipped: <why>` line on stderr.
+Exits 1 only when `toth/` is missing.
+
+`gauntlet toth index [--path <root>]` rewrites the lines between the
+whole-line `<!-- toth:index:start -->` and `<!-- toth:index:end -->`
+markers of `toth/README.md`, leaving the rest byte-for-byte: one entry
+per module folder (linked to its `README.md` when present), sorted, with
+its flows below it, sorted by file name, as `- [<title>](<module>/<flow>.md)`;
+`_No flows mapped yet._` when there are none. Prints `Updated
+toth/README.md` or `toth/README.md index is up to date`. Exits 1 when
+`toth/`, `toth/README.md` or exactly one well-ordered pair of markers is
+missing.
+
 ### `gauntlet verdict [--stage precommit|prepush|ci] [--json]`
 
 No feature argument — evaluates the whole project. Runs, in order:
@@ -489,7 +555,8 @@ No feature argument — evaluates the whole project. Runs, in order:
      `task-*.md` files) has no `- [x]` checked box yet.
    - `constitution-compliance`: if `core/memory/constitution.md`'s front
      matter has `requires_tests: true`, fail when source changed but no
-     changed file path contains `"test"`.
+     changed file path contains `"test"`. Front matter that is unclosed,
+     not valid YAML or not a mapping fails the gate, naming the problem.
    - `secret-scan`: fail if any added diff line matches an AWS key
      (`AKIA[0-9A-Z]{16}`), a private-key header, or an
      `api_key`/`secret`/`token`/`password` assignment pattern.
