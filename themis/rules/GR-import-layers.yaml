@@ -1,0 +1,30 @@
+id: GR-import-layers
+description: "Imports follow docs/architecture.md's layers: a base module never imports a command module or cli, and a command module never imports cli."
+kind: import_boundaries
+default_strictness: hard
+applies_to:
+  phase: [plan, implement]
+params:
+  python_roots: ["src"]
+  layers:
+    base:
+      - "src/gauntlet/__init__.py"
+      - "src/gauntlet/state.py"
+      - "src/gauntlet/config.py"
+      - "src/gauntlet/rules.py"
+      - "src/gauntlet/templates.py"
+      - "src/gauntlet/layout.py"
+      - "src/gauntlet/github.py"
+      - "src/gauntlet/boundaries.py"
+    command:
+      - "src/gauntlet/phases.py"
+      - "src/gauntlet/verdict.py"
+      - "src/gauntlet/gates.py"
+      - "src/gauntlet/issues.py"
+      - "src/gauntlet/scaffolding.py"
+      - "src/gauntlet/plugins.py"
+    cli:
+      - "src/gauntlet/cli.py"
+  forbidden:
+    base: [command, cli]
+    command: [cli]

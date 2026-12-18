@@ -68,7 +68,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       **DoD:** suite passes; `gauntlet init` in a temp repo installs the
       skill; `grep -rn mimir` finds nothing in the scaffold nor in this
       repository's quality-drift files.
-- [ ] **E — dogfood on this repository.** `docs/architecture.md` with the
+- [x] **E — dogfood on this repository.** `docs/architecture.md` with the
       three layers (cli; command modules; base incl. `boundaries`), and a
       project guardrail pair in `themis/rules/` written with the
       `add-guardrail` skill: kind `import_boundaries`, hard,

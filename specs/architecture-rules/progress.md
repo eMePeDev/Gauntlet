@@ -4,6 +4,44 @@ Handoff record for the `implement` phase. Read this before starting work
 on `architecture-rules`; update it after every implemented task (newest
 first).
 
+## 2026-12-18 — task E done: dogfood; all `architecture-rules` tasks (A–E) complete
+
+**Done**
+- `docs/architecture.md` for this repository: layered style; base
+  (`__init__`, state, config, rules, templates, layout, github,
+  boundaries), command (phases, verdict, gates, issues, scaffolding,
+  plugins), cli; dependencies point down; where things go; no
+  exceptions.
+- `themis/rules/GR-import-layers.yaml` + `.md`, written with the
+  `add-guardrail` skill's steps: kind `import_boundaries`, hard,
+  `applies_to.phase: [plan, implement]`, `python_roots: ["src"]`, one
+  glob per module file, forbidding base → command/cli and command → cli.
+
+**DoD shown**
+- `gauntlet verdict --stage ci` and `--stage precommit` here:
+  `[PASS] (hard) GR-import-layers`. A whole-tree check (every line of
+  `src/gauntlet/*.py` through `boundaries.check`) found no violation.
+- Throwaway clone with hooks from `gauntlet init`: committing
+  `from gauntlet.cli import app` in `src/gauntlet/state.py` (with a test
+  change) was blocked:
+  `src/gauntlet/state.py:18: base imports cli (from gauntlet.cli import app)`;
+  after removing it the commit went through. All through the hooks;
+  clone deleted.
+- Suite: 260 passed.
+
+**Broken, skipped or pending**
+- A new module must be added to both the layer table and the rule's
+  `layers`; a module in neither is not checked (stated in the
+  guardrail's prose).
+
+**Current state**
+- All tasks A–E checked. `gauntlet done architecture-rules` is the
+  user's call. Commits not pushed.
+
+**Next**
+- User: review, push (after `public-push-check`), then `gauntlet done
+  architecture-rules`.
+
 ## 2026-12-18 — task D done: `architecture-review` skill, quality-drift guardrail
 
 **Done**
