@@ -23,12 +23,18 @@ _EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 _RANGE_CANDIDATES = ["@{u}...HEAD", "HEAD~1..HEAD"]
 
 
-def _run_git(root: Path, args: list[str]) -> str | None:
-    result = subprocess.run(
-        ["git", "-C", str(root), *args],
-        capture_output=True,
-        text=True,
-    )
+def _run_git(root: Path, args: list[str], *, env: dict | None = None, timeout: float | None = None) -> str | None:
+    """Output of `git -C root <args>`, or None when git fails or exceeds `timeout` seconds."""
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return None
     return result.stdout if result.returncode == 0 else None
 
 

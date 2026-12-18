@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import os
+from dataclasses import dataclass
 from pathlib import Path
 
+from gauntlet.gates import _run_git
 from gauntlet.github import IssueRef
 from gauntlet.layout import SPECS_DIR
 from gauntlet.state import ProjectState
@@ -112,3 +115,49 @@ def run_done(root: Path, feature_id: str) -> list[str]:
     feature.phase = "done"
     state.save()
     return []
+
+
+FETCH_TIMEOUT_SECONDS = 30
+
+
+@dataclass
+class RepoSync:
+    """Whether the project's branch is behind its upstream.
+
+    `status` is "ok", "behind" or "skipped"; `reason` says why a check was
+    skipped; `behind` counts the upstream's commits missing here.
+    """
+
+    status: str
+    branch: str = ""
+    upstream: str = ""
+    behind: int = 0
+    reason: str = ""
+
+
+def _fetch_env() -> dict:
+    env = dict(os.environ)
+    env["GIT_TERMINAL_PROMPT"] = "0"  # never wait for a password
+    env.setdefault("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
+    return env
+
+
+def check_repo_up_to_date(root: Path) -> RepoSync:
+    """Fetch the current branch's upstream and report whether the branch is behind it.
+
+    Never blocks on its own: anything that prevents the check (no git
+    repository, no upstream, a failed or slow fetch) is reported as skipped.
+    """
+    if (_run_git(root, ["rev-parse", "--is-inside-work-tree"]) or "").strip() != "true":
+        return RepoSync("skipped", reason="not a git repository")
+    branch = (_run_git(root, ["rev-parse", "--abbrev-ref", "HEAD"]) or "").strip()
+    upstream = (_run_git(root, ["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{u}"]) or "").strip()
+    if not upstream:
+        return RepoSync("skipped", branch=branch, reason=f"branch {branch or 'HEAD'} has no upstream")
+    if _run_git(root, ["fetch", "--quiet"], env=_fetch_env(), timeout=FETCH_TIMEOUT_SECONDS) is None:
+        return RepoSync("skipped", branch=branch, upstream=upstream, reason=f"could not fetch {upstream}")
+    count = (_run_git(root, ["rev-list", "--count", "HEAD..@{u}"]) or "").strip()
+    if not count.isdigit():
+        return RepoSync("skipped", branch=branch, upstream=upstream, reason=f"could not compare with {upstream}")
+    behind = int(count)
+    return RepoSync("behind" if behind else "ok", branch=branch, upstream=upstream, behind=behind)

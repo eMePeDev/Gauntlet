@@ -43,7 +43,12 @@ def _cli(root: Path, *args: str):
 
 
 def _warnings(output: str) -> list[str]:
-    return [line for line in output.splitlines() if line.startswith("warning:")]
+    """Issue-sync warnings; the repository up-to-date check's own warning is tested elsewhere."""
+    return [
+        line
+        for line in output.splitlines()
+        if line.startswith("warning:") and not line.startswith("warning: repository up-to-date check")
+    ]
 
 
 def _lifecycle(root: Path) -> list:

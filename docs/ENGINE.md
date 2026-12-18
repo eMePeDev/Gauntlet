@@ -217,6 +217,30 @@ on success, `1` on any precondition failure or validation error, with a
 clear message on stderr/stdout explaining which precondition failed and
 the exact command to run to satisfy it.
 
+**Repository up-to-date check.** `refined`, `plan`, `approve` and
+`implement` — the commands that start planning or code work — first
+check the git repository at the project root, before any other
+precondition, and take `--skip-sync-check` to skip it:
+
+1. not inside a git work tree → skipped, `not a git repository`;
+2. the current branch has no upstream (`@{u}`) → skipped, `branch <b>
+   has no upstream`;
+3. `git fetch --quiet` (with `GIT_TERMINAL_PROMPT=0`, `GIT_SSH_COMMAND`
+   defaulting to `ssh -o BatchMode=yes`, and a 30-second timeout, so it
+   never waits for a password or hangs) fails → skipped, `could not
+   fetch <upstream>`;
+4. `git rev-list --count HEAD..@{u}` > 0 → **behind**: prints `<branch>
+   is <n> commit(s) behind <upstream>: update it first (e.g. `git
+   pull`), or pass --skip-sync-check.` and exits `1`; nothing is written,
+   recorded or synced;
+5. otherwise (equal, or only ahead) → continues silently.
+
+A skipped check prints `warning: repository up-to-date check skipped:
+<reason>` on stderr and continues; `--skip-sync-check` prints `warning:
+repository up-to-date check skipped (--skip-sync-check)`. Uncommitted
+changes never block: the lifecycle leaves `spec.md` and `plan.md`
+uncommitted between phases.
+
 ### `gauntlet specify <feature-id> "<description>" [--repo <owner>/<name>]`
 
 No precondition (always allowed — first phase). `--repo` only chooses
@@ -298,7 +322,7 @@ it does not itself approve anything). If any marker lines remain: print
 each one and exit `1`. If none remain: print a clean-pass message and
 exit `0`. This command never approves — it only checks and records.
 
-### `gauntlet refined <feature-id>`
+### `gauntlet refined <feature-id> [--skip-sync-check]`
 
 Runs the exact same check as `refine`. If markers remain: exit `1`,
 nothing is approved. If clean: approve the `refined` artifact (requires
@@ -306,7 +330,7 @@ one to already be recorded — i.e. `refine`/`refined` must have run at
 least once), then immediately generate the plan the same way `plan`
 below does. This is refine-check + approve + auto-advance in one step.
 
-### `gauntlet plan <feature-id>`
+### `gauntlet plan <feature-id> [--skip-sync-check]`
 
 Precondition: `refined` artifact must be `approved: true` (run `refined`
 first). Writes `specs/<feature-id>/plan.md`:
@@ -367,13 +391,13 @@ multi-module hub setups — a single-project harness can skip it entirely.)
 
 Records the `tasks` artifact (`approved: false`).
 
-### `gauntlet approve <feature-id>`
+### `gauntlet approve <feature-id> [--skip-sync-check]`
 
 Precondition: a `tasks` artifact must already be recorded. Approves the
 `tasks` artifact, then immediately marks the feature as entering the
 implement phase the same way `implement` below does.
 
-### `gauntlet implement <feature-id>`
+### `gauntlet implement <feature-id> [--skip-sync-check]`
 
 Precondition: `tasks` artifact must be `approved: true`. Sets
 `feature.phase = "implement"` in state (no file written, no new artifact

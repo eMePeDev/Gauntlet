@@ -50,7 +50,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       three. `gauntlet verdict --stage precommit` here lists the three
       rules as `PASS`, and a real `git commit` in a temp repo shows the
       `WARN` without being blocked.
-- [ ] **C — Repository up-to-date check.**
+- [x] **C — Repository up-to-date check.**
       `phases.check_repo_up_to_date(root)` returning ok / behind /
       skipped with the upstream, count or reason, through
       `gates._run_git`; `git fetch` with `GIT_TERMINAL_PROMPT=0` and a

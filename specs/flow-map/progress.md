@@ -3,6 +3,41 @@
 Handoff record for the `flow-map` feature (`GR-session-handoff`). Newest
 entry first.
 
+## 2026-12-18 — task C done
+
+**Done**
+- `phases.check_repo_up_to_date(root)` → `RepoSync` (ok / behind /
+  skipped, with branch, upstream, count, reason), through
+  `gates._run_git`, which gained optional `env` and `timeout` (a timeout
+  returns None like any git failure). The fetch runs with
+  `GIT_TERMINAL_PROMPT=0`, `GIT_SSH_COMMAND` defaulting to
+  `ssh -o BatchMode=yes`, and a 30-second timeout.
+- `cli._require_up_to_date` runs first in `refined`, `plan`, `approve`
+  and `implement`; each takes `--skip-sync-check`.
+- ENGINE.md: a "Repository up-to-date check" paragraph under "Phase
+  commands" and the flag on the four command headings.
+- Tests: `tests/test_repo_sync.py` (11) with a bare remote and two
+  clones; `tests/test_issue_autosync.py`'s `_warnings` helper now ignores
+  the check's warning (its tests count issue-sync warnings and run in
+  repositories with no upstream); 306 pass.
+- DoD shown with the installed `gauntlet` and real clones: behind → exit
+  1, no plan written; `--skip-sync-check` → warning, plan written; after
+  `git pull` → silent; remote gone → warning, continues.
+
+**Broken, skipped or pending**
+- For the user: a feature branch that was never pushed has no upstream,
+  so the check is skipped (with the warning) even if `main` moved on the
+  remote. Comparing against the remote's default branch in that case is
+  not in the spec; it could be a follow-up.
+
+**Current state**
+- Every phase command run in a repository without an upstream now prints
+  one warning line.
+
+**Next**
+- Task D: scaffold (`toth/README.md`, `toth/glossary.md`) and the plan
+  template's "Flows affected" section.
+
 ## 2026-12-18 — task B done
 
 **Done**

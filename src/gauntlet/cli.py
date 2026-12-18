@@ -19,6 +19,7 @@ from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, 
 from gauntlet.layout import SPECS_DIR
 from gauntlet.issues import block_content, reconcile, render_block
 from gauntlet.phases import (
+    check_repo_up_to_date,
     run_done,
     run_implement,
     run_plan,
@@ -48,6 +49,27 @@ def _root(path: str) -> Path:
 
 def _warn(message: str) -> None:
     typer.echo(f"warning: {message}", err=True)
+
+
+_SKIP_SYNC_OPTION = typer.Option(
+    False, "--skip-sync-check", help="Do not check that the branch is up to date with its upstream."
+)
+
+
+def _require_up_to_date(root: Path, skip: bool) -> None:
+    """Refuse to start work while the branch is behind its upstream; warn when it cannot tell."""
+    if skip:
+        _warn("repository up-to-date check skipped (--skip-sync-check)")
+        return
+    sync = check_repo_up_to_date(root)
+    if sync.status == "skipped":
+        _warn(f"repository up-to-date check skipped: {sync.reason}")
+    elif sync.status == "behind":
+        typer.echo(
+            f"{sync.branch} is {sync.behind} commit(s) behind {sync.upstream}: update it first "
+            f"(e.g. `git pull`), or pass --skip-sync-check."
+        )
+        raise typer.Exit(code=1)
 
 
 def _issue_title(feature_id: str, description: str) -> str:
@@ -203,9 +225,11 @@ def refine(
 def refined(
     feature_id: str = typer.Argument(...),
     path: str = _PATH_OPTION,
+    skip_sync_check: bool = _SKIP_SYNC_OPTION,
 ) -> None:
     """Approve a clean spec and generate the plan."""
     root = _root(path)
+    _require_up_to_date(root, skip_sync_check)
     remaining, spec_path = run_refine(root, feature_id)
     if remaining:
         typer.echo(f"{spec_path} still has unresolved markers:")
@@ -223,9 +247,11 @@ def refined(
 def plan(
     feature_id: str = typer.Argument(...),
     path: str = _PATH_OPTION,
+    skip_sync_check: bool = _SKIP_SYNC_OPTION,
 ) -> None:
     """(Re)generate the implementation plan."""
     root = _root(path)
+    _require_up_to_date(root, skip_sync_check)
     ok, reason = ProjectState.load(root).can_start(feature_id, "planned")
     if not ok:
         typer.echo(reason)
@@ -273,9 +299,11 @@ def tasks(
 def approve(
     feature_id: str = typer.Argument(...),
     path: str = _PATH_OPTION,
+    skip_sync_check: bool = _SKIP_SYNC_OPTION,
 ) -> None:
     """Approve the task breakdown and enter the implement phase."""
     root = _root(path)
+    _require_up_to_date(root, skip_sync_check)
     state = ProjectState.load(root)
     feature = state.features.get(feature_id, FeatureState(feature_id=feature_id))
     if "tasks" not in feature.artifacts:
@@ -291,9 +319,11 @@ def approve(
 def implement(
     feature_id: str = typer.Argument(...),
     path: str = _PATH_OPTION,
+    skip_sync_check: bool = _SKIP_SYNC_OPTION,
 ) -> None:
     """Mark a feature as entering the implement phase."""
     root = _root(path)
+    _require_up_to_date(root, skip_sync_check)
     ok, reason = ProjectState.load(root).can_start(feature_id, "implement")
     if not ok:
         typer.echo(reason)
