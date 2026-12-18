@@ -4,6 +4,41 @@ Handoff record for the `implement` phase. Read this before starting work
 on `architecture-rules`; update it after every implemented task (newest
 first).
 
+## 2026-12-18 — task B done: JavaScript/TypeScript and Java/Kotlin
+
+**Done**
+- `boundaries.py`: JS/TS (`from "x"` anywhere on a line — covers
+  `import … from`, `import type`, `export … from` and the last line of a
+  multi-line import —, side-effect `import "x"`, `require`, dynamic
+  `import()`); relative specifiers tried as written, with each ending,
+  `.js`→`.ts`/`.tsx`, and `/index.*`; bare specifiers only via
+  `aliases` (longest prefix wins). Java/Kotlin (`import`, `static`,
+  `.*`, Kotlin `as`): class files under the root and each `jvm_roots`
+  folder, shorter prefixes for static members/nested classes, then the
+  package folder (`a/b/`), so a Kotlin class in a file of another name
+  still resolves to its layer.
+- `gates.py`: the `exists` predicate checks folders for candidates
+  ending in `/`.
+- ENGINE.md: per-language resolution; `jvm_roots` and `aliases`
+  described. `add-guardrail` lists the optional params.
+
+**DoD shown**
+- Unit tests for every listed form; temp-repo verdict tests: TS
+  `domain/` importing `../infra/db` blocked with its `file:line`
+  message, `react` import passes, `@/infra/db` alias blocked; Kotlin
+  `import com.shop.infra.Session` (class in `Database.kt`) blocked,
+  `java.util.UUID` passes. Suite: 254 passed.
+
+**Broken, skipped or pending**
+- JVM packages that do not mirror folders are not resolved (documented).
+
+**Current state**
+- A and B checked; C–E open.
+
+**Next**
+- Task C: `docs/architecture.md` template, adopter constitution
+  principle, plan template section.
+
 ## 2026-12-18 — task A done: `import_boundaries` for Python
 
 **Done**

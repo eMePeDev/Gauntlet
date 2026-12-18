@@ -153,3 +153,69 @@ def test_added_lines_positions(tmp_path: Path) -> None:
         ("src/app/domain/order.py", 3, "b = 2"),
         ("src/app/domain/order.py", 4, "++c"),
     ]
+
+
+TS_RULE = """\
+id: GR-layers
+description: domain must not import infrastructure
+kind: import_boundaries
+default_strictness: hard
+params:
+  aliases: {"@/": "web/src/"}
+  jvm_roots: ["src/main/kotlin"]
+  layers:
+    domain: ["web/src/domain/*", "src/main/kotlin/com/shop/domain/*"]
+    infrastructure: ["web/src/infra/*", "src/main/kotlin/com/shop/infra/*"]
+  forbidden:
+    domain: [infrastructure]
+"""
+
+
+def _polyglot_repo(tmp_path: Path) -> Path:
+    init_git_repo(tmp_path)
+    _write(tmp_path, "themis/rules/GR-layers.yaml", TS_RULE)
+    _write(tmp_path, "web/src/infra/db.ts", "export const db = {};\n")
+    _write(tmp_path, "web/src/domain/order.ts", "export class Order {}\n")
+    _write(tmp_path, "src/main/kotlin/com/shop/infra/Database.kt", "package com.shop.infra\nclass Session\n")
+    _write(tmp_path, "src/main/kotlin/com/shop/domain/Order.kt", "package com.shop.domain\nclass Order\n")
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-q", "-m", "base")
+    return tmp_path
+
+
+def test_ts_relative_import_of_infra_blocks(tmp_path: Path) -> None:
+    root = _polyglot_repo(tmp_path)
+    _write(root, "web/src/domain/order.ts", "import { db } from '../infra/db';\nexport class Order {}\n")
+    _git(root, "add", "-A")
+
+    result = _rule_result(root)
+
+    assert result.blocking
+    assert "web/src/domain/order.ts:1: domain imports infrastructure (import { db } from '../infra/db';)" in result.message
+
+
+def test_ts_package_import_passes_and_alias_blocks(tmp_path: Path) -> None:
+    root = _polyglot_repo(tmp_path)
+    _write(root, "web/src/domain/order.ts", "import React from 'react';\nexport class Order {}\n")
+    _git(root, "add", "-A")
+    assert _rule_result(root).passed
+
+    _write(root, "web/src/domain/order.ts", "import React from 'react';\nimport { db } from '@/infra/db';\n")
+    _git(root, "add", "-A")
+    result = _rule_result(root)
+    assert result.blocking
+    assert "web/src/domain/order.ts:2: domain imports infrastructure" in result.message
+
+
+def test_kotlin_infra_import_blocks_and_java_util_passes(tmp_path: Path) -> None:
+    root = _polyglot_repo(tmp_path)
+    order = "src/main/kotlin/com/shop/domain/Order.kt"
+    _write(root, order, "package com.shop.domain\nimport java.util.UUID\nclass Order\n")
+    _git(root, "add", "-A")
+    assert _rule_result(root).passed
+
+    _write(root, order, "package com.shop.domain\nimport java.util.UUID\nimport com.shop.infra.Session\nclass Order\n")
+    _git(root, "add", "-A")
+    result = _rule_result(root)
+    assert result.blocking
+    assert f"{order}:3: domain imports infrastructure (import com.shop.infra.Session)" in result.message

@@ -510,9 +510,10 @@ No feature argument — evaluates the whole project. Runs, in order:
        layer must not import. Every name must be a key of `layers`.
      - `python_roots` (optional): folders that hold top-level Python
        packages, e.g. `["src"]`.
-     - `jvm_roots`, `aliases` (optional): lists of folders and a
-       `{prefix: folder}` mapping, accepted and validated (used by the
-       JS/TS and Java/Kotlin support).
+     - `jvm_roots` (optional): source folders of Java/Kotlin code, e.g.
+       `["src/main/java", "src/main/kotlin"]`.
+     - `aliases` (optional): `{prefix: folder}` for JS/TS bare
+       specifiers, e.g. `{"@/": "src/"}`.
 
      Added lines are read from `git diff -U0 -M` over the same range as
      the other rule kinds (staged index at `precommit`; the published
@@ -530,6 +531,27 @@ No feature argument — evaluates the whole project. Runs, in order:
      the importing file's folder. The first candidate that exists as a
      file decides the target's layer; an import with no existing
      candidate (standard library, third-party) is ignored.
+
+     **JavaScript/TypeScript** (`.ts .tsx .js .jsx .mjs .cjs`): every
+     `from "<x>"` on a line (covering `import … from`, `import type …
+     from`, `export … from` and the closing line of a multi-line
+     `import { … } from`), a side-effect `import "<x>"`, `require("<x>")`
+     and `import("<x>")`. A relative specifier (`./`, `../`) is joined to
+     the importing file's folder and tried as written, with each of
+     `.ts .tsx .js .jsx .mjs .cjs`, as `.ts`/`.tsx` when written with a
+     `.js`-family ending, and as `<x>/index.<ending>`. A bare specifier
+     is resolved only when it starts with an `aliases` key (the longest
+     matching key is replaced by its folder); any other bare specifier
+     (a package) is ignored.
+
+     **Java/Kotlin** (`.java .kt .kts`): `import a.b.C`, `import static
+     a.b.C.m`, `import a.b.*` and Kotlin's `import a.b.C as D`. Under the
+     repository root and then each `jvm_roots` folder, the import is
+     tried as a class file (`a/b/C.java`, `a/b/C.kt`, and shorter
+     prefixes for static members and nested classes), then as its
+     package folder (`a/b/`); a folder candidate's layer is matched with
+     a trailing `/`, so a glob like `src/main/kotlin/com/x/infra/*`
+     covers it. Packages that do not mirror folders are not resolved.
 
      Each violation reads `<file>:<line>: <layer> imports <layer>
      (<the added line, stripped>)`, one per target layer per line; the

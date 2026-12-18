@@ -44,7 +44,7 @@ only this one.
    | `commit_message_pattern` | `pattern` (Python regex) | the latest existing commit's subject does not match |
    | `path_requires_companion` | `trigger_globs` (list), `companion_glob` | a changed path matches a trigger glob and none matches the companion glob |
    | `diff_size_limit` | `max_changed_lines` | added + removed lines exceed the limit |
-   | `import_boundaries` | `layers` ({layer: [globs]}), `forbidden` ({layer: [layers]}), optional `python_roots` | an added line in a layer's file imports a layer it is forbidden to (see `docs/ENGINE.md` for how imports are resolved) |
+   | `import_boundaries` | `layers` ({layer: [globs]}), `forbidden` ({layer: [layers]}), optional `python_roots`, `jvm_roots`, `aliases` | an added line in a layer's file imports a layer it is forbidden to (see `docs/ENGINE.md` for how imports are resolved) |
 
    Globs use `fnmatch`, where `*` also matches `/`. Changed paths are the
    staged files at pre-commit and the pushed range at pre-push.

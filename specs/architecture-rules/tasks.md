@@ -28,7 +28,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       resolves to its layer; malformed params fail naming the problem.
       Shown with a real `git commit` in a temp repo set up by
       `gauntlet init`: blocked, then passing after the fix.
-- [ ] **B — JavaScript/TypeScript and Java/Kotlin.** `extract_imports` and
+- [x] **B — JavaScript/TypeScript and Java/Kotlin.** `extract_imports` and
       `resolve` for `.js .jsx .ts .tsx .mjs .cjs` (`from`, side-effect
       `import`, `export … from`, `require`, dynamic `import()`, `import
       type`, multi-line `import { … } from`; relative paths with the

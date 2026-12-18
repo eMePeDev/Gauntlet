@@ -101,3 +101,94 @@ def test_validate_names_the_problem() -> None:
     assert "python_roots" in validate({**PARAMS, "python_roots": "src"})
     assert "aliases" in validate({**PARAMS, "aliases": ["@"]})
     assert validate("nope") == "params must be a mapping"
+
+
+JS = {
+    "layers": {"domain": ["web/src/domain/*"], "infrastructure": ["web/src/infra/*"]},
+    "forbidden": {"domain": ["infrastructure"]},
+    "aliases": {"@/": "web/src/"},
+}
+
+
+def test_extract_js_forms() -> None:
+    f = "web/src/domain/order.ts"
+    assert extract_imports(f, 'import { db } from "../infra/db";') == ["../infra/db"]
+    assert extract_imports(f, "import Db, * as all from '../infra/db'") == ["../infra/db"]
+    assert extract_imports(f, "import type { Row } from '../infra/types';") == ["../infra/types"]
+    assert extract_imports(f, "} from '../infra/db';") == ["../infra/db"]
+    assert extract_imports(f, "import '../infra/polyfill';") == ["../infra/polyfill"]
+    assert extract_imports(f, "export * from './money';") == ["./money"]
+    assert extract_imports(f, "export { a } from './money'") == ["./money"]
+    assert extract_imports(f, "const db = require('../infra/db');") == ["../infra/db"]
+    assert extract_imports(f, "const m = await import('../infra/db');") == ["../infra/db"]
+    assert extract_imports("a.jsx", "import React from 'react'") == ["react"]
+    assert extract_imports("a.mjs", "const x = 1;") == []
+
+
+def test_resolve_js_relative_tries_endings_and_index() -> None:
+    candidates = resolve("web/src/domain/order.ts", "../infra/db", JS)
+    assert candidates[0] == "web/src/infra/db"
+    assert "web/src/infra/db.ts" in candidates
+    assert "web/src/infra/db.tsx" in candidates
+    assert "web/src/infra/db/index.ts" in candidates
+    assert "web/src/infra/db.ts" in resolve("web/src/domain/order.ts", "../infra/db.js", JS)
+
+
+def test_resolve_js_bare_specifiers_only_via_aliases() -> None:
+    assert resolve("web/src/domain/order.ts", "react", JS) == []
+    assert "web/src/infra/db.ts" in resolve("web/src/domain/order.ts", "@/infra/db", JS)
+
+
+def test_check_js_relative_and_alias() -> None:
+    files = {"web/src/infra/db.ts", "web/src/infra/index.ts"}
+    added = [
+        AddedLine("web/src/domain/order.ts", 1, "import { db } from '../infra/db';"),
+        AddedLine("web/src/domain/order.ts", 2, "import { db } from '@/infra/db';"),
+        AddedLine("web/src/domain/order.ts", 3, "import React from 'react';"),
+        AddedLine("web/src/domain/order.ts", 4, "import x from '../infra';"),
+    ]
+    assert [v.split(": ", 1)[0] for v in check(added, JS, exists=files.__contains__)] == [
+        "web/src/domain/order.ts:1",
+        "web/src/domain/order.ts:2",
+        "web/src/domain/order.ts:4",
+    ]
+
+
+JVM = {
+    "layers": {
+        "domain": ["src/main/kotlin/com/shop/domain/*"],
+        "infrastructure": ["src/main/kotlin/com/shop/infra/*"],
+    },
+    "forbidden": {"domain": ["infrastructure"]},
+    "jvm_roots": ["src/main/kotlin", "src/main/java"],
+}
+
+
+def test_extract_jvm_forms() -> None:
+    assert extract_imports("A.java", "import com.shop.infra.Db;") == ["com.shop.infra.Db"]
+    assert extract_imports("A.java", "import static com.shop.infra.Db.connect;") == ["com.shop.infra.Db.connect"]
+    assert extract_imports("A.java", "import com.shop.infra.*;") == ["com.shop.infra.*"]
+    assert extract_imports("A.kt", "import com.shop.infra.Db as Database") == ["com.shop.infra.Db"]
+    assert extract_imports("A.kts", "import java.util.UUID") == ["java.util.UUID"]
+    assert extract_imports("A.kt", "val important = 1") == []
+
+
+def test_resolve_jvm_class_static_and_package() -> None:
+    candidates = resolve("src/main/kotlin/com/shop/domain/Order.kt", "com.shop.infra.Db", JVM)
+    assert "src/main/kotlin/com/shop/infra/Db.kt" in candidates
+    assert "src/main/java/com/shop/infra/Db.java" in candidates
+    assert candidates[-1] == "src/main/java/com/shop/infra/"
+    static = resolve("A.java", "com.shop.infra.Db.connect", JVM)
+    assert "src/main/java/com/shop/infra/Db.java" in static
+    assert resolve("A.java", "com.shop.infra.*", JVM)[:1] == ["com/shop/infra/"]
+
+
+def test_check_jvm_package_folder_and_stdlib() -> None:
+    present = {"src/main/kotlin/com/shop/infra/", "src/main/kotlin/com/shop/infra/Database.kt"}
+    added = [
+        AddedLine("src/main/kotlin/com/shop/domain/Order.kt", 3, "import com.shop.infra.Session"),
+        AddedLine("src/main/kotlin/com/shop/domain/Order.kt", 4, "import java.util.UUID"),
+    ]
+    assert check(added, JVM, exists=present.__contains__) == [
+        "src/main/kotlin/com/shop/domain/Order.kt:3: domain imports infrastructure (import com.shop.infra.Session)"
+    ]

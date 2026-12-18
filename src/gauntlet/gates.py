@@ -241,7 +241,10 @@ def _evaluate_import_boundaries(root: Path, rule: RuleDefinition, mode: str) -> 
     problem = boundaries.validate(rule.params)
     if problem:
         return False, f"Invalid import_boundaries params: {problem}"
-    violations = boundaries.check(added_lines(root, mode), rule.params, exists=lambda p: (root / p).is_file())
+    def exists(path: str) -> bool:
+        return (root / path).is_dir() if path.endswith("/") else (root / path).is_file()
+
+    violations = boundaries.check(added_lines(root, mode), rule.params, exists=exists)
     if violations:
         return False, f"{len(violations)} forbidden import(s): " + "; ".join(violations)
     return True, "no forbidden imports in added lines"
