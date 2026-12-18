@@ -65,7 +65,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
       unreachable remote print the warning and continue;
       `--skip-sync-check` skips and says so. The existing test suite
       passes unchanged (temporary repositories have no upstream).
-- [ ] **D — Scaffold and the plan section.**
+- [x] **D — Scaffold and the plan section.**
       `scaffold/user/toth/README.md` (purpose, layout, how to add a flow,
       the empty index block between markers) and
       `scaffold/user/toth/glossary.md`; `templates.render_plan` gains

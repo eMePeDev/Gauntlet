@@ -106,7 +106,7 @@ directory it lives in:
 
 | Class | Files | Behaviour |
 |---|---|---|
-| user-owned (`scaffold/user/`) | `core/memory/constitution.md`, `themis.toml`, `themis/rules/GR-*.md`, `docs/architecture.md` | written only when absent; an existing file is never changed |
+| user-owned (`scaffold/user/`) | `core/memory/constitution.md`, `themis.toml`, `themis/rules/GR-*.md`, `docs/architecture.md`, `toth/README.md`, `toth/glossary.md` | written only when absent; an existing file is never changed |
 | managed (`scaffold/managed/`) | `themis/README.md`, `themis/rules/builtin/GR-*.yaml`, `.claude/commands/gauntlet-*.md`, `.claude/skills/*/SKILL.md`, git hooks | always brought to this release's content |
 | never touched | `core/state.json`, everything under `specs/`, project guardrails `themis/rules/GR-*.yaml` | not read or written by `init` (`specs/` is created when absent) |
 
@@ -348,6 +348,10 @@ first). Writes `specs/<feature-id>/plan.md`:
 
 [NEEDS CLARIFICATION: which layer of docs/architecture.md each new or changed module belongs to, the dependencies it adds, and any exception]
 
+## Flows affected
+
+[NEEDS CLARIFICATION: the toth/ flow documents this change reads, maps or changes; "not mapped yet" for a flow with no document, which gets a mapping task before any task that changes it; "none" when no existing flow is touched]
+
 ## Affected areas
 
 [NEEDS CLARIFICATION: list files/modules this touches]
@@ -510,7 +514,10 @@ structured. `toth/<module>/<flow>.md` maps one process or flow
 (`<module>` and `<flow>` are lowercase words joined by `-`); a module's
 `README.md` is its overview and is never read as a flow. A flow spanning
 modules lives under the module of its entry point. A project without
-`toth/` is valid.
+`toth/` is valid. `gauntlet init` writes `toth/README.md` (purpose,
+layout, how to add a flow, and the index block already holding
+`_No flows mapped yet._`, so a fresh project's index is current) and
+`toth/glossary.md`, both user-owned.
 
 A flow document starts with YAML front matter:
 

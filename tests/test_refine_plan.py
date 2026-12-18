@@ -59,5 +59,8 @@ def test_plan_template_has_architecture_fit_between_approach_and_affected_areas(
 
     plan = render_plan("checkout")
     headings = [line for line in plan.splitlines() if line.startswith("## ")]
-    assert headings == ["## Approach", "## Architecture fit", "## Affected areas", "## Risks"]
+    assert headings == ["## Approach", "## Architecture fit", "## Flows affected", "## Affected areas", "## Risks"]
     assert "docs/architecture.md" in plan
+    flows = plan.split("## Flows affected", 1)[1].split("## Affected areas", 1)[0]
+    assert "[NEEDS CLARIFICATION: the toth/ flow documents" in flows
+    assert '"not mapped yet"' in flows and '"none"' in flows

@@ -3,6 +3,42 @@
 Handoff record for the `flow-map` feature (`GR-session-handoff`). Newest
 entry first.
 
+## 2026-12-18 — task D done
+
+**Done**
+- User scaffold `toth/README.md` (purpose, layout, adding a flow, the
+  index block) and `toth/glossary.md`, both with the project name.
+- `templates.render_plan`: `## Flows affected` after "Architecture fit",
+  holding the clarification marker.
+- ENGINE.md: the plan template, the `init` ownership table, and what
+  `init` writes under `toth/`.
+- Tests: two in `test_scaffolding.py` (user-owned, written once, kept
+  after edits; a fresh index is already current), the plan headings in
+  `test_refine_plan.py`; 308 pass.
+- DoD shown with the installed `gauntlet` in a throwaway repository:
+  `init` created both files and kept them after an edit; `toth index` on
+  the fresh README reported it up to date; the fresh verdict passed with
+  the three `GR-toth-*` rules; `refined` wrote a plan with the five
+  sections in order, its commit was blocked by `clarifications-resolved`
+  and passed once the markers were filled. Existing `plan.md` files here
+  are untouched.
+
+**Broken, skipped or pending**
+- Deviation from spec requirement 2's wording: the fresh index block is
+  not empty but holds `_No flows mapped yet._`, which is what
+  `gauntlet toth index` writes for no flows; an empty block would make
+  `GR-toth-index` warn on every fresh project.
+- `gauntlet init` was not run in this repository, so Gauntlet has no
+  `toth/` yet: that is task F.
+
+**Current state**
+- New plans carry "Flows affected"; nothing yet tells the agent how to
+  fill it (the `toth` skill is task E).
+
+**Next**
+- Task E: the `toth` skill, its templates, `GR-toth-consult`, and the
+  command wrappers and skills that point to it.
+
 ## 2026-12-18 — task C done
 
 **Done**

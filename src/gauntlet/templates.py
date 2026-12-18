@@ -105,6 +105,10 @@ def render_plan(feature_id: str) -> str:
 
 {_CLARIFY}: which layer of docs/architecture.md each new or changed module belongs to, the dependencies it adds, and any exception]
 
+## Flows affected
+
+{_CLARIFY}: the toth/ flow documents this change reads, maps or changes; "not mapped yet" for a flow with no document, which gets a mapping task before any task that changes it; "none" when no existing flow is touched]
+
 ## Affected areas
 
 {_CLARIFY}: list files/modules this touches]

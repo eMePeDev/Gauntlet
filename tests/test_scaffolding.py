@@ -203,3 +203,36 @@ def test_adopter_constitution_points_to_architecture_doc(tmp_path: Path) -> None
     apply_scaffold(tmp_path, "shop")
     constitution = (tmp_path / "core/memory/constitution.md").read_text(encoding="utf-8")
     assert "8. **Code follows `docs/architecture.md`.**" in constitution
+
+
+def test_toth_files_are_user_owned_and_written_once(tmp_path: Path) -> None:
+    owners = {str(f.target): f.ownership for f in iter_scaffold()}
+    assert owners["toth/README.md"] == USER
+    assert owners["toth/glossary.md"] == USER
+
+    report = apply_scaffold(tmp_path, "shop")
+
+    readme, glossary = tmp_path / "toth/README.md", tmp_path / "toth/glossary.md"
+    assert _statuses(report)["toth/README.md"] == CREATED
+    assert _statuses(report)["toth/glossary.md"] == CREATED
+    text = readme.read_text(encoding="utf-8")
+    assert text.startswith("# shop — Toth\n")
+    assert "<!-- toth:index:start -->\n_No flows mapped yet._\n<!-- toth:index:end -->\n" in text
+    for doc in (readme, glossary):
+        assert "NEEDS CLARIFICATION" not in doc.read_text(encoding="utf-8")
+
+    readme.write_text("# shop — Toth\n\nOurs.\n", encoding="utf-8")
+    glossary.write_text("# Glossary\n\nOurs.\n", encoding="utf-8")
+    report = apply_scaffold(tmp_path, "shop")
+    assert _statuses(report)["toth/README.md"] == KEPT
+    assert _statuses(report)["toth/glossary.md"] == KEPT
+    assert readme.read_text(encoding="utf-8") == "# shop — Toth\n\nOurs.\n"
+    assert glossary.read_text(encoding="utf-8") == "# Glossary\n\nOurs.\n"
+
+
+def test_fresh_toth_index_is_already_current(tmp_path: Path) -> None:
+    from gauntlet.flows import run_toth_index
+
+    apply_scaffold(tmp_path, "shop")
+
+    assert run_toth_index(tmp_path)[1] is False
