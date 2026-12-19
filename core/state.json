@@ -177,6 +177,20 @@
         "repo": "eMePeDev/Gauntlet",
         "number": 5
       }
+    },
+    "gh-paginate-comments": {
+      "phase": "specify",
+      "artifacts": {
+        "specify": {
+          "hash": "17dc0f4f7139b59444249b904febd19e865750bef7a83313e95b795b36899e1e",
+          "approved": false
+        }
+      },
+      "modules": [],
+      "issue": {
+        "repo": "eMePeDev/Gauntlet",
+        "number": 6
+      }
     }
   }
 }
