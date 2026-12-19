@@ -6,7 +6,7 @@ implement them — `gauntlet verdict` checks these boxes against your diff.
 One task, because the plan requires the flow document to change in the
 same commit as the code. Run it through the `task-loop` skill.
 
-- [ ] **A — Read issue comments one JSON object per line.**
+- [x] **A — Read issue comments one JSON object per line.**
       - **`src/gauntlet/github.py`.** Add the constant `_COMMENT_JQ`, the
         string `.[] | {id, body}`. Add
         `_parse_comment_lines(out, command)`:

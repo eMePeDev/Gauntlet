@@ -28,7 +28,33 @@ class GithubConfigError(ValueError):
 
 
 class GhError(RuntimeError):
-    """`gh` is missing or a `gh` call failed."""
+    """`gh` is missing, a `gh` call failed, or its output could not be read."""
+
+
+# Applied by `gh` to each page of a paginated read, so the output is one
+# compact JSON object per line whether this `gh` merges pages into one array
+# or prints them back to back (`[...][...]`, as older releases did).
+_COMMENT_JQ = ".[] | {id, body}"
+
+
+def _parse_comment_lines(out: str, command: str) -> list[dict]:
+    """Parse `gh api … --jq _COMMENT_JQ` output; fail closed on any bad line."""
+    comments: list[dict] = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            item = None
+        if (
+            not isinstance(item, dict)
+            or type(item.get("id")) is not int
+            or not isinstance(item.get("body"), str)
+        ):
+            raise GhError(f"`{command}` printed an unreadable comment line: {line[:80]!r}")
+        comments.append({"id": item["id"], "body": item["body"]})
+    return comments
 
 
 @dataclass(frozen=True)
@@ -120,8 +146,10 @@ class GhClient:
         return data
 
     def issue_comments(self, ref: IssueRef) -> list[dict]:
-        out = self.run(["api", f"repos/{ref.repo}/issues/{ref.number}/comments", "--paginate"])
-        return [{"id": c["id"], "body": c["body"]} for c in json.loads(out or "[]")]
+        out = self.run(
+            ["api", f"repos/{ref.repo}/issues/{ref.number}/comments", "--paginate", "--jq", _COMMENT_JQ]
+        )
+        return _parse_comment_lines(out, "gh api issues/comments")
 
     # --- writes --------------------------------------------------------------
 

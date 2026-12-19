@@ -7,13 +7,14 @@ covers:
   - "src/gauntlet/github.py"
   - "src/gauntlet/config.py"
   - "src/gauntlet/state.py"
-verified_at: 777c155413e465eeca0dd5effb0c1ee71f94e031
+verified_at: 45f4fc76210c664d89a43fc2fa44afac1f2c9d17
 tests:
   - "tests/test_issue_autosync.py"
   - "tests/test_issue_block.py"
   - "tests/test_issue_plan_comment.py"
   - "tests/test_issue_sync_cli.py"
   - "tests/test_issue_refs.py"
+  - "tests/test_github_comments.py"
 ---
 # Flow: Issue sync after a phase command
 
@@ -85,7 +86,11 @@ failures as errors with exit 1 instead of warnings.
       `src/gauntlet/issues.py::is_plan_comment`,
       `src/gauntlet/github.py::GhClient.issue_comments`,
       `src/gauntlet/github.py::GhClient.create_comment`,
-      `src/gauntlet/github.py::GhClient.edit_comment`;
+      `src/gauntlet/github.py::GhClient.edit_comment`. The comments are
+      read with `gh api … --paginate --jq '.[] | {id, body}'`, one JSON
+      object per line, parsed by
+      `src/gauntlet/github.py::_parse_comment_lines`; any unreadable
+      line raises `GhError`, so no write happens after a bad read;
    6. open/closed: close as completed when `done`, reopen otherwise —
       `src/gauntlet/github.py::GhClient.close`,
       `src/gauntlet/github.py::GhClient.reopen`.
@@ -192,16 +197,22 @@ flowchart TD
   with a permission error; the lifecycle goes on with a warning and the
   next sync catches up once the token can write (seen while dogfooding
   issue-sync; no code change).
+- `gh api --paginate` output depends on the `gh` version: `gh` 2.107
+  merges the pages of an array endpoint into one array (confirmed on
+  `cli/cli#14964`, 161 comments over 6 pages), while older releases
+  printed one array per page back to back, which a single `json.loads`
+  rejects. Comments are now read with `--jq` applied per page, one
+  object per line, so the version does not matter; `--slurp` is avoided
+  because older releases reject it. A bad line is a `GhError`, which
+  `gauntlet sync` reports as `error:` (exit 1) and `gauntlet link` as a
+  warning — fixed by feature `gh-paginate-comments` (see
+  `specs/gh-paginate-comments/spec.md`).
 - Issue bodies, labels and comments are public in a public repository:
   run the `public-push-check` skill before linking a feature or turning
   sync on.
 
 ## Unknowns
 
-- Whether `gh api --paginate` on the comments endpoint returns one JSON
-  array for an issue with more than one page of comments, as
-  `src/gauntlet/github.py::GhClient.issue_comments` assumes; not
-  exercised (tests use a fake `gh`, real issues have few comments).
 - Whether GitHub normalizes bodies in ways beyond trailing newlines and
   CRLF (for example trailing spaces on lines); the "second sync writes
   nothing" check has held on real issues so far.

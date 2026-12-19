@@ -27,6 +27,7 @@ FAIL_ENV = "FAKE_GH_FAIL"
 
 _API_PATH = re.compile(r"^repos/(?P<repo>[A-Za-z0-9-]+/[A-Za-z0-9._-]+)/issues/(?P<rest>.+)$")
 READ_PREFIXES = (("issue", "view"), ("label", "list"))
+COMMENT_JQ = ".[] | {id, body}"  # must equal gauntlet.github._COMMENT_JQ
 
 
 # --------------------------------------------------------------------------- #
@@ -138,7 +139,15 @@ def main(argv: list[str]) -> int:
         method = _opt(argv, "-X") or "GET"
         comments_of = re.match(r"^(\d+)/comments$", rest)
         if method == "GET" and comments_of:
-            print(json.dumps(rs["comments"].get(comments_of[1], [])))
+            # Only the call GhClient makes: --paginate with its exact --jq, which
+            # the real gh applies per page and prints one object per line.
+            if "--paginate" not in argv or _opt(argv, "--jq") != COMMENT_JQ:
+                return _die(f"fake gh: unsupported comments read {argv}")
+            if comments_of[1] in rs.get("corrupt_comments", []):
+                print("[{not json")
+                return 0
+            for comment in rs["comments"].get(comments_of[1], []):
+                print(json.dumps({"id": comment["id"], "body": comment["body"]}))
             return 0
         one = re.match(r"^comments/(\d+)$", rest)
         if method == "PATCH" and one:
@@ -221,6 +230,12 @@ class FakeGitHub:
         )
         self._save(store)
         return store["next_comment_id"]
+
+    def corrupt_comments(self, repo: str, number: int) -> None:
+        """Make reads of this issue's comments print a line that is not JSON."""
+        store = self._load()
+        _repo_store(store, repo).setdefault("corrupt_comments", []).append(str(number))
+        self._save(store)
 
     def issue(self, repo: str, number: int) -> dict:
         return self._load()["repos"][repo]["issues"][str(number)]
