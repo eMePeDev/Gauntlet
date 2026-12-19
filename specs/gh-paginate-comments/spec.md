@@ -95,5 +95,6 @@ the map lists this exact question under Unknowns.
   not confirm which release added `gh api --jq`. The flag has existed far
   longer than `--slurp`, which is why this spec uses it. Is it acceptable
   that a `gh` too old to know `--jq` fails with `GhError` naming the
-  unknown flag? Recommended answer: yes. The sync never breaks the
-  lifecycle, and choosing a supported minimum is a separate decision.
+  unknown flag? **Resolved (user, 2026-12-19): yes.** The sync never
+  breaks the lifecycle, and choosing a supported minimum is a separate
+  decision.

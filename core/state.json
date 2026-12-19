@@ -179,10 +179,18 @@
       }
     },
     "gh-paginate-comments": {
-      "phase": "specify",
+      "phase": "planned",
       "artifacts": {
         "specify": {
           "hash": "17dc0f4f7139b59444249b904febd19e865750bef7a83313e95b795b36899e1e",
+          "approved": false
+        },
+        "refined": {
+          "hash": "d0743b53b60e3b45f77ad37a686083568ad297df620def1b90314f62cb83b8fb",
+          "approved": true
+        },
+        "planned": {
+          "hash": "0758b66d0ac01e99e74553a8fb7b0ae794bb0c926852623608b117192b404af5",
           "approved": false
         }
       },
