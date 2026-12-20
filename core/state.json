@@ -205,10 +205,18 @@
       }
     },
     "estimates": {
-      "phase": "specify",
+      "phase": "planned",
       "artifacts": {
         "specify": {
           "hash": "ed1360349507171f6fdb4b179bcd3dde42baeab891e58e5a7ab4a0abc40da8fe",
+          "approved": false
+        },
+        "refined": {
+          "hash": "688ecd68d62485ab50d2871d2f149e13fbd9bdc778cd5bd3987cde85d9230fc3",
+          "approved": true
+        },
+        "planned": {
+          "hash": "06f769d0fa36e0bc0a6ee73bba6cc5e50c7719b5bcb69891b0ca2ce70bde74cd",
           "approved": false
         }
       },
