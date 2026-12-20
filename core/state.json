@@ -203,6 +203,20 @@
         "repo": "eMePeDev/Gauntlet",
         "number": 6
       }
+    },
+    "estimates": {
+      "phase": "specify",
+      "artifacts": {
+        "specify": {
+          "hash": "ed1360349507171f6fdb4b179bcd3dde42baeab891e58e5a7ab4a0abc40da8fe",
+          "approved": false
+        }
+      },
+      "modules": [],
+      "issue": {
+        "repo": "eMePeDev/Gauntlet",
+        "number": 7
+      }
     }
   }
 }
