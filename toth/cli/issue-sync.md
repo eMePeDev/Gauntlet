@@ -7,7 +7,7 @@ covers:
   - "src/gauntlet/github.py"
   - "src/gauntlet/config.py"
   - "src/gauntlet/state.py"
-verified_at: 7fa728f658d8f0045747b4aaa0234422261d63b0
+verified_at: 323c7de55430476b8da81e648a7f56f22505c742
 tests:
   - "tests/test_issue_autosync.py"
   - "tests/test_issue_block.py"

@@ -182,7 +182,8 @@ that run them at the right moments.
    fewer than six.
 8. **`gauntlet estimate --backfill`.** For each feature in phase `done`
    without an `actual` block, derive the times from git: start = the
-   first commit that added `specs/<feature-id>/spec.md`, done = the
+   first commit that added `specs/<feature-id>/spec.md`, or the earliest
+   start noted in its `cost.md` when that is before it, done = the
    commit that set the feature's phase to `done` in `core/state.json`,
    phase times from the commits that set each approval; the rest as in
    FR4; `source: git`. It never overwrites an existing `actual` block.

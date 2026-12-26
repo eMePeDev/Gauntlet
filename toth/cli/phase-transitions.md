@@ -6,7 +6,7 @@ covers:
   - "src/gauntlet/phases.py"
   - "src/gauntlet/state.py"
   - "src/gauntlet/templates.py"
-verified_at: 7fa728f658d8f0045747b4aaa0234422261d63b0
+verified_at: 323c7de55430476b8da81e648a7f56f22505c742
 tests:
   - "tests/test_specify.py"
   - "tests/test_specify_from_issue.py"

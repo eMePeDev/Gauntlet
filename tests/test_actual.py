@@ -168,3 +168,52 @@ def test_done_succeeds_when_the_actual_cannot_be_written(
     assert "warning: what 'shop' took was not recorded" in output
     assert "gauntlet estimate --actual shop" in output
     assert estimating.ProjectState.load(tmp_path).features["shop"].phase == "done"
+
+
+def test_backfill_gives_each_feature_its_own_times_and_keeps_existing_ones(tmp_path: Path) -> None:
+    def state(shop: str, cart: str) -> str:
+        features = {
+            name: {"phase": phase, "artifacts": {"tasks": {"hash": "h", "approved": phase != "specify"}}, "modules": []}
+            for name, phase in (("shop", shop), ("cart", cart), ("old", "done"), ("open", "implement"))
+        }
+        return json.dumps({"charter": None, "features": features})
+
+    init_git_repo(tmp_path)
+    kept = "---\nactual: {lead_time_hours: 99}\n---\n"
+    _commit(
+        tmp_path,
+        {"specs/shop/spec.md": "a", "specs/old/estimate.md": kept, "core/state.json": state("specify", "specify")},
+        "2026-03-01T00:00:00Z",
+    )
+    _commit(tmp_path, {"specs/cart/spec.md": "a"}, "2026-03-01T01:00:00Z")
+    _commit(tmp_path, {"core/state.json": state("implement", "implement")}, "2026-03-01T02:00:00Z")  # both at once
+    _commit(tmp_path, {"core/state.json": state("done", "implement")}, "2026-03-01T05:00:00Z")
+    _commit(tmp_path, {"core/state.json": state("done", "done")}, "2026-03-01T09:00:00Z")
+
+    output = _run(tmp_path, "estimate", "--backfill")
+
+    assert "'shop' took 5h (from git)" in output
+    assert "'cart' took 8h (from git)" in output
+    assert _actual(tmp_path)["phase_hours"] == {"implement": 3.0}
+    assert (tmp_path / "specs/old/estimate.md").read_text(encoding="utf-8") == kept
+    assert not (tmp_path / "specs/open").exists()
+    assert "No done feature is missing" in _run(tmp_path, "estimate", "--backfill")
+
+
+def test_backfill_warns_on_a_feature_it_cannot_measure(tmp_path: Path) -> None:
+    init_git_repo(tmp_path)
+    (tmp_path / "core").mkdir()
+    (tmp_path / "core/state.json").write_text(_state("done", ALL), encoding="utf-8")  # never committed
+
+    assert "warning: shop skipped: cannot tell" in _run(tmp_path, "estimate", "--backfill")
+
+
+def test_a_spec_committed_late_starts_when_cost_md_says(tmp_path: Path) -> None:
+    init_git_repo(tmp_path)
+    cost = "| specify | 2026-04-01T00:00:00Z | 2026-04-01T00:01:00Z | 1m | — |\n| plan | — | — | — | — |\n"
+    files = {"specs/shop/spec.md": "a", "specs/shop/cost.md": cost, "core/state.json": _state("done", ALL)}
+    _commit(tmp_path, files, "2026-04-01T20:00:00Z")
+
+    _run(tmp_path, "estimate", "--actual", "shop")
+
+    assert _actual(tmp_path)["lead_time_hours"] == 20.0

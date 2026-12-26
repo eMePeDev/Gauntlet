@@ -219,6 +219,9 @@ def _feature_times(root: Path, feature: FeatureState) -> tuple[Times, str]:
     source = "state"
     if missing:
         from_git = _git_times(root, feature.feature_id)
+        # A spec may be committed long after it was written; cost.md noted when the work began.
+        noted = [start for start, _, _ in _cost_rows(root, feature.feature_id) if start is not None]
+        from_git.started = min([*noted, *([from_git.started] if from_git.started else [])], default=None)
         for name in missing:
             if getattr(from_git, name) is not None:
                 setattr(times, name, getattr(from_git, name))
@@ -241,18 +244,23 @@ def _phase_hours(times: Times) -> dict[str, float]:
     return hours
 
 
-def _agent_minutes(root: Path, feature_id: str) -> int | None:
-    """The sum of cost.md's rows: finish minus start, else the written duration. None without a usable row."""
+def _cost_rows(root: Path, feature_id: str) -> list[tuple[datetime | None, datetime | None, str]]:
+    """Start, finish and written duration of each row of the feature's cost.md."""
     path = root / SPECS_DIR / feature_id / "cost.md"
     if not path.exists():
-        return None
+        return []
+    rows = [
+        [cell.strip() for cell in line.strip().strip("|").split("|")]
+        for line in path.read_text(encoding="utf-8").splitlines()
+    ]
+    return [(_time(cells[1]), _time(cells[2]), cells[3]) for cells in rows if len(cells) >= 4]
+
+
+def _agent_minutes(root: Path, feature_id: str) -> int | None:
+    """The sum of cost.md's rows: finish minus start, else the written duration. None without a usable row."""
     minutes = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
-        if len(cells) < 4:
-            continue
-        start, end = _time(cells[1]), _time(cells[2])
-        duration = _DURATION.fullmatch(cells[3])
+    for start, end, written in _cost_rows(root, feature_id):
+        duration = _DURATION.fullmatch(written)
         if start is not None and end is not None and end >= start:
             minutes.append((end - start).total_seconds() / 60)
         elif duration and any(duration.groups()):
@@ -312,3 +320,18 @@ def write_actual(root: Path, feature_id: str) -> dict:
         raise EstimateError(f"{path.relative_to(root).as_posix()}: {exc}")
     _write(path, text)
     return actual
+
+
+def run_backfill(root: Path) -> tuple[list[tuple[str, dict]], list[str]]:
+    """Measure every `done` feature that has no `actual` block yet; one that cannot be is a warning."""
+    written, warnings = [], []
+    for feature_id, feature in ProjectState.load(root).features.items():
+        if feature.phase != "done":
+            continue
+        try:
+            if estimate_path(root, feature_id).exists() and _load(root, feature_id)[1].actual is not None:
+                continue
+            written.append((feature_id, write_actual(root, feature_id)))
+        except EstimateError as exc:
+            warnings.append(f"{feature_id} skipped: {exc}")
+    return written, warnings

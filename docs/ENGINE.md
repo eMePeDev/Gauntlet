@@ -524,7 +524,7 @@ the command's exit code is unchanged. A reconcile failure ends with "run
 an issue and `gauntlet link` it. With the opt-in off nothing is called
 (a `--repo` given anyway is reported as ignored).
 
-### `gauntlet estimate <feature-id> | --tags | --similar <id> | --actual <id>`
+### `gauntlet estimate <feature-id> | --tags | --similar <id> | --actual <id> | --report | --backfill`
 
 Estimates a feature's **lead time**: calendar hours from its first
 `specify` to `done`, nights and waiting included.
@@ -613,7 +613,9 @@ not `done` or its start or end cannot be told). A feature with no
   (an approval redone later) is left out.
 - `source` is `state`, or `git` when at least one time was missing from
   `core/state.json` and came from the commits' author dates: the first
-  commit adding `spec.md`, and the commits where `core/state.json` showed
+  commit adding `spec.md` (or the earliest start in `cost.md`, when that
+  is before it: a spec may be committed long after it was written), and
+  the commits where `core/state.json` showed
   each approval and `done` become true (the latest time each did).
 - `agent_minutes`: the sum over `cost.md`'s rows of finish minus start,
   or of the written duration when a time is missing; absent when no row
@@ -626,6 +628,19 @@ not `done` or its start or end cannot be told). A feature with no
   its path (`root` for a file in the root). A commit that checks no box is
   not counted. Absent without such commits.
 - `ratio`: actual over the midpoint of each estimate, as it was given.
+
+`--backfill` writes the `actual` block of every `done` feature that has
+none, the same way, so features finished before the timestamps existed get
+theirs from git; it never touches an existing block, and a feature it
+cannot measure is one warning.
+
+`--report` prints each feature with an actual, in the order they were
+done: its ranges, what it took, inside or outside the range and the ratio
+(judged by the `tasks` estimate, else `specify`), or `no estimate`. Then
+the trend: the median error (distance from the range's midpoint, as a
+percentage of the actual) and the share of actuals inside their range,
+for the last five features with both against the up to five before them;
+with fewer than six, it says there is not enough history.
 
 ### Toth: `toth/` and `gauntlet toth find|index`
 

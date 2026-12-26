@@ -14,8 +14,17 @@ from pathlib import Path
 import typer
 
 from gauntlet.config import GauntletConfig
-from gauntlet.estimating import Estimate, EstimateError, run_estimate, run_similar, run_tags, write_actual
-from gauntlet.estimates import Similar
+from gauntlet.estimates import Accuracy, Past, Similar, estimate_ranges, final_estimate, is_hit, midpoint, trend
+from gauntlet.estimating import (
+    Estimate,
+    EstimateError,
+    load_history,
+    run_backfill,
+    run_estimate,
+    run_similar,
+    run_tags,
+    write_actual,
+)
 from gauntlet.flows import TothError, run_toth_find, run_toth_index
 from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, parse_ref, validate_repo
 from gauntlet.layout import SPECS_DIR
@@ -380,6 +389,33 @@ def _print_similar(similar: list[Similar]) -> None:
         typer.echo(f"  {item.feature_id}: similarity {item.score:.2f}, took {_hours(item.hours)}")
 
 
+def _print_report(history: list[Past]) -> None:
+    if not history:
+        typer.echo("No finished feature has its actual time recorded yet.")
+        return
+    for past in history:
+        block = final_estimate(past.doc)
+        if block is None:
+            verdict = "no estimate"
+        else:
+            ranges = [
+                f"{phase} {_hours(low)}–{_hours(high)}"
+                for phase, (low, high) in estimate_ranges(past.doc).items()
+            ]
+            place = "inside" if is_hit(block, past.hours) else "outside"
+            verdict = f"{', '.join(ranges)}; {place}, ×{past.hours / midpoint(block):.2f}"
+        typer.echo(f"{past.feature_id}: took {_hours(past.hours)} ({verdict})")
+    compared = trend(history)
+    if compared is None:
+        typer.echo("Trend: not enough history (six features with an estimate and an actual are needed).")
+        return
+
+    def line(label: str, group: Accuracy) -> str:
+        return f"{label} {group.count}: median error {group.median_error:g}%, inside the range {group.hit_rate:g}%"
+
+    typer.echo(line("Trend: last", compared[0]) + "; " + line("previous", compared[1]))
+
+
 def _print_estimate(feature_id: str, result: Estimate) -> None:
     low, high = result.lead_time_hours
     basis = result.basis if isinstance(result.basis, str) else ", ".join(result.basis)
@@ -396,12 +432,17 @@ def estimate(
     tags: bool = typer.Option(False, "--tags", help="List the tags in use, to reuse before inventing one."),
     similar: str = typer.Option(None, "--similar", help="List the finished features closest to this one."),
     actual: str = typer.Option(None, "--actual", help="Write what this done feature took (`done` does it by itself)."),
+    report: bool = typer.Option(False, "--report", help="Compare every finished feature's estimate with what it took."),
+    backfill: bool = typer.Option(False, "--backfill", help="Write what earlier done features took, from git."),
     path: str = _PATH_OPTION,
 ) -> None:
     """Estimate a feature's lead time and write it to its estimate.md, or query past estimates."""
     root = _root(path)
-    if sum((feature_id is not None, tags, similar is not None, actual is not None)) != 1:
-        _fail("Give exactly one of <feature-id>, --tags, --similar <feature-id> or --actual <feature-id>.")
+    if sum((feature_id is not None, tags, similar is not None, actual is not None, report, backfill)) != 1:
+        _fail(
+            "Give exactly one of <feature-id>, --tags, --similar <feature-id>, --actual <feature-id>, "
+            "--report or --backfill."
+        )
     warnings: list[str] = []
     try:
         if tags:
@@ -415,6 +456,15 @@ def estimate(
                 typer.echo(f"No finished feature shares a tag with '{similar}'.")
         elif actual is not None:
             _print_actual(actual, write_actual(root, actual))
+        elif report:
+            history, warnings = load_history(root)
+            _print_report(history)
+        elif backfill:
+            written, warnings = run_backfill(root)
+            for done_id, block in written:
+                _print_actual(done_id, block)
+            if not written:
+                typer.echo("No done feature is missing its actual time.")
         else:
             result = run_estimate(root, feature_id)
             warnings = result.warnings

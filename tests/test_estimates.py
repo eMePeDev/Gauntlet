@@ -162,3 +162,19 @@ def test_the_tasks_estimate_is_the_one_judged() -> None:
     assert estimates.final_estimate(estimates.EstimateDoc(estimates={"specify": specify, "tasks": tasks})) == tasks
     assert estimates.final_estimate(estimates.EstimateDoc(estimates={"specify": specify, "tasks": "?"})) == specify
     assert estimates.final_estimate(estimates.EstimateDoc()) is None
+
+
+def test_trend_compares_the_last_five_with_those_before() -> None:
+    # Estimated 5–15h (midpoint 10). Earlier ones take 40h (75% off, outside), later ones 12.5h (20% off, inside).
+    history = [_past(f"early{i}", 40, estimate=[5, 15]) for i in range(2)]
+    history += [_past("no-estimate", 3)]
+    history += [_past(f"late{i}", 12.5, estimate=[5, 15]) for i in range(5)]
+
+    last, before = estimates.trend(history)
+
+    assert last == estimates.Accuracy(count=5, median_error=20.0, hit_rate=100.0)
+    assert before == estimates.Accuracy(count=2, median_error=75.0, hit_rate=0.0)
+
+
+def test_no_trend_with_fewer_than_six() -> None:
+    assert estimates.trend([_past(f"f{i}", 10, estimate=[5, 15]) for i in range(5)] + [_past("x", 1)]) is None

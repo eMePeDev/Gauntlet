@@ -225,10 +225,15 @@ def final_estimate(doc: EstimateDoc) -> dict | None:
     return usable_estimate(doc, "tasks") or usable_estimate(doc, "specify")
 
 
+def estimate_ranges(doc: EstimateDoc) -> dict[str, list[float]]:
+    """The range of each estimate the feature has, in the order they were made."""
+    blocks = {phase: usable_estimate(doc, phase) for phase in ("specify", "tasks")}
+    return {phase: block["lead_time_hours"] for phase, block in blocks.items() if block is not None}
+
+
 def ratios(doc: EstimateDoc, hours: float) -> dict[str, float]:
     """Actual over the midpoint of each estimate, as it was given."""
-    blocks = {phase: usable_estimate(doc, phase) for phase in ("specify", "tasks")}
-    return {phase: round(hours / midpoint(block), 2) for phase, block in blocks.items() if block is not None}
+    return {phase: round(hours / (sum(limits) / 2), 2) for phase, limits in estimate_ranges(doc).items()}
 
 
 def midpoint(block: dict) -> float:
@@ -253,3 +258,38 @@ def calibration(history: list[Past]) -> float:
         return 1.0
     low, high = CALIBRATION_LIMITS
     return round(min(max(median(found[-CALIBRATION_WINDOW:]), low), high), 2)
+
+
+REPORT_WINDOW = 5
+MIN_REPORT = 6  # with fewer, there is no earlier group to compare with
+
+
+@dataclass
+class Accuracy:
+    """How close a group of features' estimates came."""
+
+    count: int
+    median_error: float  # median of |actual - midpoint| / actual, in percent
+    hit_rate: float  # share of actuals inside their range, in percent
+
+
+def is_hit(block: dict, hours: float) -> bool:
+    low, high = block["lead_time_hours"]
+    return low <= hours <= high
+
+
+def accuracy(group: list[Past]) -> Accuracy:
+    errors, hits = [], 0
+    for past in group:
+        block = final_estimate(past.doc)
+        errors.append(abs(past.hours - midpoint(block)) / past.hours * 100)
+        hits += is_hit(block, past.hours)
+    return Accuracy(len(group), round(median(errors), 1), round(hits / len(group) * 100, 1))
+
+
+def trend(history: list[Past]) -> tuple[Accuracy, Accuracy] | None:
+    """The last five judged features and the up to five before them, or None without enough history."""
+    judged = [past for past in history if past.hours > 0 and final_estimate(past.doc) is not None]
+    if len(judged) < MIN_REPORT:
+        return None
+    return accuracy(judged[-REPORT_WINDOW:]), accuracy(judged[-2 * REPORT_WINDOW : -REPORT_WINDOW])

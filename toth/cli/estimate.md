@@ -5,7 +5,7 @@ covers:
   - "src/gauntlet/cli.py"
   - "src/gauntlet/estimating.py"
   - "src/gauntlet/estimates.py"
-verified_at: 7fa728f658d8f0045747b4aaa0234422261d63b0
+verified_at: 323c7de55430476b8da81e648a7f56f22505c742
 tests:
   - "tests/test_estimates.py"
   - "tests/test_estimating.py"
@@ -67,6 +67,11 @@ The actual, at `done` — `src/gauntlet/estimating.py::write_actual`:
    `src/gauntlet/estimates.py::ratios`,
    `src/gauntlet/estimates.py::replace_blocks`.
 
+`--backfill` does this for every `done` feature without an `actual`
+(`src/gauntlet/estimating.py::run_backfill`). `--report` only reads the
+history and prints it with the trend —
+`src/gauntlet/cli.py::_print_report`, `src/gauntlet/estimates.py::trend`.
+
 ## Diagram
 
 ```mermaid
@@ -118,6 +123,7 @@ sequenceDiagram
   byte for byte; the engine never writes it.
 - A refused command writes nothing.
 - A `done` feature is never estimated: hindsight would spoil the history.
+- `--backfill` never replaces an `actual` block; `--actual` and `done` do.
 - Failing to record the actual never changes `done`'s exit code.
 
 ## Pitfalls
@@ -132,6 +138,10 @@ sequenceDiagram
   files, lines, languages and areas; lead time does not depend on it.
 - `done` leaves `estimate.md` changed in the working tree, like
   `core/state.json`: both go in the commit that records `done`.
+
+- A spec committed late would shorten the lead time read from git
+  (`plugins` here: 8.7h by commits, 31.6h really), so the earliest start in
+  `cost.md` wins when it is before the commit.
 
 ## Unknowns
 

@@ -147,3 +147,29 @@ def test_tags_counts_every_feature_and_warns_on_a_broken_file(history: Path) -> 
 @pytest.mark.parametrize("args", [[], ["shop", "--tags"], ["--tags", "--similar", "shop"]])
 def test_exactly_one_form(shop: Path, args: list[str]) -> None:
     assert "exactly one of" in _run(shop, "estimate", *args, code=1)
+
+
+def test_report_lists_in_done_order_and_says_when_history_is_short(history: Path) -> None:
+    (history / "specs/past2/estimate.md").write_text(
+        "---\nactual: {lead_time_hours: 3, at: 2026-01-02T00:00:00Z}\n---\n", encoding="utf-8"
+    )
+
+    lines = _run(history, "estimate", "--report").splitlines()
+
+    assert lines[0] == "past1: took 10h (specify 5h–15h; inside, ×1.00)"
+    assert lines[1] == "past2: took 3h (no estimate)"
+    assert lines[2] == "past3: took 18h (specify 5h–15h; outside, ×1.80)"
+    assert lines[-1].startswith("Trend: not enough history")
+
+
+def test_report_trend(history: Path) -> None:
+    for i in (5, 6):
+        _finished(history, f"past{i}", 10, f"2026-01-0{i}T00:00:00Z")
+
+    assert "Trend: last 5: median error 28.6%, inside the range 60%; previous 1: median error 0%" in _run(
+        history, "estimate", "--report"
+    )
+
+
+def test_report_without_history(shop: Path) -> None:
+    assert "No finished feature" in _run(shop, "estimate", "--report")

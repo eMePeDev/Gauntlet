@@ -3,6 +3,27 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `estimates`; update it after every implemented task (newest first).
 
+## 2026-12-25 — task F done: `--report` and `--backfill`
+
+**Done**
+- `estimates.trend`/`accuracy`, `estimating.run_backfill`, both forms in
+  the CLI. Shown on a clone of this repository: five features measured in
+  about 3 seconds.
+
+**Broken, skipped or pending**
+- The clone showed that git alone misjudges a spec committed late:
+  `plugins` read 8.7h instead of 31.6h. The start is now the earlier of
+  the spec's commit and the first start in `cost.md` (spec FR8,
+  ENGINE.md).
+- `engine`, `init` and `issue-sync` are still in `implement` (never
+  `done`), so backfill leaves them out.
+
+**Current state**
+- The engine part of the feature is complete.
+
+**Next**
+- Task G — skill, hooks and guardrail.
+
 ## 2026-12-25 — task E done: the actual, at `done`
 
 **Done**

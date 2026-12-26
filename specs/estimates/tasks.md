@@ -80,7 +80,7 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       `estimate.md` gets one with only `actual`, a forced write failure
       leaves `done` at exit 0 with a warning. Shown end to end in a temp
       project: `specify` … `done` writes the actual block.
-- [ ] **F — `--report` and `--backfill` (FR7, FR8).** Report: per finished
+- [x] **F — `--report` and `--backfill` (FR7, FR8).** Report: per finished
       feature in `done_at` order, ranges, actual, inside/outside, ratio;
       then median absolute percentage error and hit rate, last 5 vs the
       previous 5, or "not enough history" below 6. Backfill: for each
