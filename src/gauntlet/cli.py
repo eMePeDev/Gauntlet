@@ -14,6 +14,7 @@ from pathlib import Path
 import typer
 
 from gauntlet.config import GauntletConfig
+from gauntlet.estimating import Estimate, EstimateError, run_estimate
 from gauntlet.flows import TothError, run_toth_find, run_toth_index
 from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, parse_ref, validate_repo
 from gauntlet.layout import SPECS_DIR
@@ -351,6 +352,32 @@ def done(
 def _fail(message: str) -> None:
     typer.echo(message, err=True)
     raise typer.Exit(code=1)
+
+
+def _hours(value: float) -> str:
+    return f"{value:g}h"
+
+
+def _print_estimate(feature_id: str, result: Estimate) -> None:
+    low, high = result.lead_time_hours
+    basis = result.basis if isinstance(result.basis, str) else ", ".join(result.basis)
+    typer.echo(
+        f"'{feature_id}' at {result.phase}: lead time {_hours(low)}–{_hours(high)} "
+        f"(basis: {basis}; calibration ×{result.calibration:g})"
+    )
+
+
+@app.command()
+def estimate(
+    feature_id: str = typer.Argument(..., help="Feature to estimate, from the tags and size in its estimate.md."),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Estimate a feature's lead time and write it to its estimate.md."""
+    root = _root(path)
+    try:
+        _print_estimate(feature_id, run_estimate(root, feature_id))
+    except EstimateError as exc:
+        _fail(str(exc))
 
 
 @app.command()

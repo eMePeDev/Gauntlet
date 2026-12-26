@@ -97,6 +97,7 @@ specs/<feature-id>/
   plan.md                    # written by `plan`
   tasks.md                   # written by `tasks`, standalone (no modules) mode
   tasks/<module>/task-NN.md  # written by `tasks`/`tasks-add`, hub mode only
+  estimate.md                # tags, size and key points by the agent; estimates and actual by `estimate`
   cost.md                    # append-only, written by the spec-cost-tracking skill, not this engine
 toth/                        # the Toth knowledge base: see `gauntlet toth` below
   README.md                  # index block rewritten by `gauntlet toth index`
@@ -523,6 +524,48 @@ the command's exit code is unchanged. A reconcile failure ends with "run
 an issue and `gauntlet link` it. With the opt-in off nothing is called
 (a `--repo` given anyway is reported as ignored).
 
+### `gauntlet estimate <feature-id>`
+
+Estimates a feature's **lead time**: calendar hours from its first
+`specify` to `done`, nights and waiting included.
+
+`specs/<feature-id>/estimate.md` is shared by the agent and the engine:
+
+```markdown
+---
+tags:                      # the agent's
+  area: [cli, issues]      #   required
+  kind: [new-command]      #   required
+  language: [python]
+  integration: [gh]
+size: M                    # the agent's: S, M, L or XL
+estimates:                 # the engine's, one block per phase
+  specify:
+    lead_time_hours: [4, 12]
+    basis: size M default, no history
+    calibration: 1.0
+    at: '2026-12-20T14:05:00Z'
+---
+
+## Key points
+```
+
+Tags are lowercase words joined by `-`, in those four dimensions only.
+The engine replaces only its own top-level keys (`estimates`, `actual`)
+and keeps every other byte — tags, size, comments beside them, prose; a
+front matter whose top-level keys are not each on their own line is
+refused.
+
+The command writes the block of the feature's current phase — `specify`
+until a `tasks` artifact is recorded, `tasks` from then on — leaving the
+other one as it was, and prints the range, its basis and the calibration.
+The range is the size's, from `[estimate]` in `themis.toml`.
+
+Exits 1, writing nothing, when the feature is unknown or already `done`
+(an estimate made then would only copy the outcome), when `estimate.md`
+is missing or unreadable, or when tags or size are missing or invalid,
+naming each problem.
+
 ### Toth: `toth/` and `gauntlet toth find|index`
 
 `toth/` is the project's knowledge base of mapped flows: the source of
@@ -756,7 +799,17 @@ repo = "<owner>/<name>"    # optional default target for --repo and '#<n>' refer
 
 [claude]                   # optional
 plugins = ["cartographer", "claude-mem", "headroom"]   # omitted = all three
+
+[estimate]                 # optional; lead time in hours per size, [min, max]
+S = [1, 4]                 # these are the defaults, also for a size left out
+M = [4, 12]
+L = [12, 36]
+XL = [36, 96]
 ```
+
+`[estimate]` is what `gauntlet estimate` gives a feature while there is
+too little history; a value that is not `[min, max]` with `0 < min <= max`
+makes that command exit 1, and no other command reads it.
 
 `[claude] plugins` chooses which Claude Code plugins `gauntlet init`
 declares (see `gauntlet init`); removing one later does not remove its

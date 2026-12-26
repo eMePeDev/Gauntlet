@@ -34,7 +34,7 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       fields loads and saves byte-identical. Shown in a temp project
       (`gauntlet init`): `specify` → `refined` → `planned` leaves the three
       timestamps in `core/state.json`.
-- [ ] **C — `gauntlet estimate <feature-id>` with the cold start
+- [x] **C — `gauntlet estimate <feature-id>` with the cold start
       (FR2, FR3 default path, FR6).** New base `estimates.py`: parse and
       write `estimate.md` (tags/size validated, engine blocks replaced,
       tags/size/prose kept), size default range. New command

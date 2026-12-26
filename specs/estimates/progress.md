@@ -3,6 +3,30 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `estimates`; update it after every implemented task (newest first).
 
+## 2026-12-25 — task C done: `gauntlet estimate` with the cold start
+
+**Done**
+- `estimates.py` (base, pure): `estimate.md` parsing, tag/size checks,
+  engine-block replacement, size ranges. `estimating.py` (command):
+  `run_estimate`. `[estimate]` in config and in the user template.
+- Better than planned: the engine edits the front matter by top-level
+  key instead of re-emitting it, so the agent's tags keep even their
+  comments and spacing.
+
+**Broken, skipped or pending**
+- Decided while writing, in ENGINE.md: `area` and `kind` are required,
+  `language` and `integration` may be empty (a docs-only feature has
+  neither); a `done` feature is refused, since estimating it with
+  hindsight would spoil the history.
+- A bad `[estimate]` table fails only `gauntlet estimate`, never the
+  phase commands.
+
+**Current state**
+- Every estimate is the size default; history is task D.
+
+**Next**
+- Task D — estimates from history.
+
 ## 2026-12-25 — task B done: phase timestamps
 
 **Done**

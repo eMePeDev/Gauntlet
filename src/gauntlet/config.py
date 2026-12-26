@@ -34,6 +34,7 @@ class GauntletConfig:
     github_issues: bool = False
     github_repo: str | None = None
     claude_plugins: list[str] | None = None
+    estimate_sizes: dict | None = None  # `[estimate]` as written; `estimates.size_range` checks it
 
     @classmethod
     def load(cls, root: Path) -> "GauntletConfig":
@@ -57,6 +58,7 @@ class GauntletConfig:
             github_issues=bool(github.get("issues", False)),
             github_repo=github.get("repo"),
             claude_plugins=_plugin_list(claude),
+            estimate_sizes=data.get("estimate"),
         )
 
     def save(self, root: Path) -> None:
@@ -74,6 +76,8 @@ class GauntletConfig:
             data["github"] = github
         if self.claude_plugins is not None:
             data["claude"] = {"plugins": self.claude_plugins}
+        if self.estimate_sizes is not None:
+            data["estimate"] = self.estimate_sizes
         (root / CONFIG_FILE).write_bytes(tomli_w.dumps(data).encode("utf-8"))
 
     def strictness_for(self, gate_id: str, default: str) -> str:

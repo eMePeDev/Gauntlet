@@ -36,3 +36,11 @@ def test_strictness_for_uses_override_or_default() -> None:
 
     assert config.strictness_for("secret-scan", "hard") == "soft"
     assert config.strictness_for("phase-order", "hard") == "hard"
+
+
+def test_estimate_sizes_round_trip_and_stay_absent_by_default(tmp_path: Path) -> None:
+    GauntletConfig(estimate_sizes={"M": [2, 3]}).save(tmp_path)
+    assert GauntletConfig.load(tmp_path).estimate_sizes == {"M": [2, 3]}
+
+    GauntletConfig().save(tmp_path)
+    assert "estimate" not in (tmp_path / "themis.toml").read_text(encoding="utf-8")

@@ -39,6 +39,7 @@ Written by `gauntlet toth index`; never edit between the markers by hand.
 
 <!-- toth:index:start -->
 - [cli](cli/README.md)
+  - [Time estimate of a feature](cli/estimate.md)
   - [Issue sync after a phase command](cli/issue-sync.md)
   - [Phase transitions, specify to done](cli/phase-transitions.md)
 - [github](github/README.md)

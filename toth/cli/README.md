@@ -15,7 +15,7 @@ check, the issue sync). It holds no lifecycle or format logic of its own.
 ## Depends on
 
 - issues, github — the issue sync after every phase command
-- phases, verdict, scaffolding, flows — each command's behaviour
+- phases, verdict, scaffolding, flows, estimating — each command's behaviour
 - config, state — `themis.toml` and `core/state.json`
 
 ## Layer
@@ -25,4 +25,5 @@ cli (`docs/architecture.md`): may depend on command and base modules.
 ## Flows
 
 - [Issue sync after a phase command](issue-sync.md) — mapped here
+- [Time estimate of a feature](estimate.md) — mapped here
 - [Phase transitions, specify to done](phase-transitions.md) — mapped here
