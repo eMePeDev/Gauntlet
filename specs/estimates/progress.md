@@ -3,6 +3,38 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `estimates`; update it after every implemented task (newest first).
 
+## 2026-12-25 — task H done: dogfood; all `estimates` tasks (A–H) complete
+
+**Done**
+- `gauntlet estimate --backfill` here: actuals for `agent-skills`,
+  `plugins`, `architecture-rules`, `flow-map` and `gh-paginate-comments`.
+  Tags, size and key points written from their `progress.md`, commits and
+  measured times.
+- `estimates` tagged and estimated at tasks: 7.6h–29.3h, resting on those
+  five features, calibration 1.
+
+**Broken, skipped or pending**
+- That estimate will miss by a lot: the feature started on 2026-12-20 and
+  is already past 120 hours of calendar time, most of it between sessions.
+  It was also made during the last task, so it tests the command, not the
+  method.
+- What the history shows: in all five features, waiting for approvals and
+  for the next step was most of the lead time, and the work itself about
+  an hour or less. Tags and size say little about waiting, so expect wide
+  ranges.
+- `engine`, `init` and `issue-sync` have no `estimate.md`: they never
+  reached `done`.
+- Five features have an actual but no estimate (they predate the
+  command), so calibration needs three, and the trend six, features
+  estimated from now on.
+
+**Current state**
+- Every task is checked. Commits are local, not pushed.
+
+**Next**
+- The user: review, push (after `public-push-check`), `gauntlet done
+  estimates`; then the key points of `estimates` itself.
+
 ## 2026-12-25 — task G done: skill, hooks and guardrail
 
 **Done**

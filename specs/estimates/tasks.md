@@ -102,7 +102,7 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       **DoD:** suite passes, drift test included; `gauntlet init` in a
       temp project installs the skill, the guardrail pair and the new
       wrapper text; the verdict lists `GR-estimate-recorded` as guidance.
-- [ ] **H — Dogfood (FR13).** In this repository: `gauntlet estimate
+- [x] **H — Dogfood (FR13).** In this repository: `gauntlet estimate
       --backfill`; tags, size and 3–5 key points for every finished
       feature from its `progress.md` (using `--tags` to reuse words);
       `estimates` itself tagged and estimated with `gauntlet estimate
