@@ -136,7 +136,8 @@ imports, placement and duplication checked against
 `docs/architecture.md`) and `toth` (consult the `toth/` flows a spec,
 plan, task list or code change touches, mapping missing ones first from
 the code; ships `templates/flow.md` and `templates/module.md`, which hold
-no clarification marker). Every scaffold skill opens with front matter whose
+no clarification marker) and `estimate` (a feature's tags, size and
+estimate after its spec and its task list, its key points after `done`). Every scaffold skill opens with front matter whose
 `name` equals its folder and has a non-empty `description`, and selects
 guardrails by `applies_to`, never by naming a `GR-` id.
 

@@ -26,6 +26,7 @@ def test_load_rule_packs_returns_all_builtins() -> None:
         "GR-toth-references",
         "GR-toth-index",
         "GR-toth-consult",
+        "GR-estimate-recorded",
     }
     assert builtin_ids <= ids
 

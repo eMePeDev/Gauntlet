@@ -9,6 +9,11 @@ Goal: `specs/<feature-id>/cost.md` ends up with one row per phase the
 feature has been through, so the team can see how much time and how many
 tokens each phase — and the feature overall — actually cost.
 
+This is the **agent's** working time only. How long the feature took from
+spec to done, and how long each phase lasted with its waiting, is measured
+by the engine (`gauntlet done`, in `specs/<feature-id>/estimate.md`), which
+also reads the sum of this file's rows: write real start and finish times.
+
 ## When this runs
 
 Each `gauntlet-specify`/`gauntlet-refine`/`gauntlet-plan`/`gauntlet-tasks`/

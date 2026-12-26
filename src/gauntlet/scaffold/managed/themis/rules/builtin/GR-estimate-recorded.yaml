@@ -1,0 +1,7 @@
+id: GR-estimate-recorded
+description: "Every feature has an estimate from its tags and size before its plan is approved, refined once its tasks are written, and key points after it is done."
+kind: estimate_recorded
+default_strictness: soft
+applies_to:
+  phase: [specify, tasks, implement]
+params: {}

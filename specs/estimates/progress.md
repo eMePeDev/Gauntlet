@@ -3,6 +3,25 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `estimates`; update it after every implemented task (newest first).
 
+## 2026-12-25 — task G done: skill, hooks and guardrail
+
+**Done**
+- `estimate` skill; `gauntlet-specify`/`gauntlet-tasks` wrappers point to
+  it; soft guidance-only `GR-estimate-recorded` with its prose;
+  `spec-cost-tracking` now says it measures the agent's time only. Copies
+  refreshed here with `gauntlet init --no-deps`.
+- A test parses the skill's own example with the engine, so the two
+  cannot drift apart.
+
+**Broken, skipped or pending**
+- Nothing.
+
+**Current state**
+- New projects get the whole feature from `gauntlet init`.
+
+**Next**
+- Task H — dogfood on this repository.
+
 ## 2026-12-25 — task F done: `--report` and `--backfill`
 
 **Done**

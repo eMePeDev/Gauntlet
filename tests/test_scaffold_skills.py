@@ -11,7 +11,7 @@ import yaml
 SKILLS_DIR = Path(__file__).resolve().parents[1] / "src/gauntlet/scaffold/managed/dot-claude/skills"
 SKILL_FILES = sorted(SKILLS_DIR.glob("*/SKILL.md"))
 # Skills added by agent-skills and architecture-rules; they must be invocable by name.
-USER_INVOCABLE = {"task-loop", "verdict-triage", "add-guardrail", "public-push-check", "architecture-review", "toth"}
+USER_INVOCABLE = {"task-loop", "verdict-triage", "add-guardrail", "public-push-check", "architecture-review", "toth", "estimate"}
 GUARDRAIL_ID = re.compile(r"GR-[a-z0-9]")
 
 
@@ -107,3 +107,20 @@ def test_unfilled_flow_template_has_no_false_references(tmp_path: Path) -> None:
 
     text = (TOTH_TEMPLATES / "flow.md").read_text(encoding="utf-8")
     assert toth._REFERENCE.findall(text) == []
+
+
+def test_the_estimate_skill_example_is_accepted_by_the_engine() -> None:
+    import textwrap
+
+    from gauntlet import estimates
+
+    text = (SKILLS_DIR / "estimate/SKILL.md").read_text(encoding="utf-8")
+    example = textwrap.dedent(re.search(r"( *)```markdown\n(.*?)\n *```", text, re.DOTALL).group(2))
+
+    assert estimates.problems(estimates.parse(example)) == []
+
+
+@pytest.mark.parametrize("command", ["gauntlet-specify", "gauntlet-tasks"])
+def test_the_phase_wrappers_point_to_the_estimate_skill(command: str) -> None:
+    text = (SKILLS_DIR.parent / "commands" / f"{command}.md").read_text(encoding="utf-8")
+    assert "`estimate` skill" in text

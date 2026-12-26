@@ -92,7 +92,7 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       touching both) gives each its own times and leaves an existing
       `actual` untouched. Shown: `gauntlet estimate --backfill` then
       `--report` on a clone of this repository.
-- [ ] **G — Skill, hooks, guardrail (FR9–FR12).** Managed scaffold: the
+- [x] **G — Skill, hooks, guardrail (FR9–FR12).** Managed scaffold: the
       `estimate` skill; `gauntlet-specify` and `gauntlet-tasks` wrappers
       pointing to it; built-in soft guidance-only `GR-estimate-recorded`
       (yaml + prose, scoped to specify/tasks/implement);

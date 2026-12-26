@@ -37,6 +37,7 @@ BUILTIN_IDS = {
     "GR-toth-references",
     "GR-toth-index",
     "GR-toth-consult",
+    "GR-estimate-recorded",
 }
 
 
