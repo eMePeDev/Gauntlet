@@ -438,7 +438,7 @@ with exit 1 and no state change:
    lines.
 
 On success sets `feature.phase = "done"` (no artifact entry) and
-`done_at`, and prints
+`done_at`, records what the feature took (see `gauntlet estimate`), and prints
 `'<feature-id>' is done.` The verdict judges only this repository and only
 the current range (`@{u}...HEAD`, falling back as `verdict` does): with
 nothing unpushed most gates have no changes to judge, so `done` means
@@ -524,7 +524,7 @@ the command's exit code is unchanged. A reconcile failure ends with "run
 an issue and `gauntlet link` it. With the opt-in off nothing is called
 (a `--repo` given anyway is reported as ignored).
 
-### `gauntlet estimate <feature-id> | --tags | --similar <feature-id>`
+### `gauntlet estimate <feature-id> | --tags | --similar <id> | --actual <id>`
 
 Estimates a feature's **lead time**: calendar hours from its first
 `specify` to `done`, nights and waiting included.
@@ -545,6 +545,17 @@ estimates:                 # the engine's, one block per phase
     basis: size M default, no history
     calibration: 1.0
     at: '2026-12-20T14:05:00Z'
+actual:                    # the engine's, written by `done`
+  lead_time_hours: 6.2
+  phase_hours: {specify: 0.4, planned: 1.1, tasks: 0.3, implement: 4.4}
+  agent_minutes: 35
+  files_changed: 14
+  lines_changed: 1943
+  languages: [markdown, python]
+  areas: [cli, docs, src/gauntlet]
+  ratio: {specify: 0.78}
+  source: state            # or git
+  at: '2026-12-20T20:15:00Z'
 ---
 
 ## Key points
@@ -586,6 +597,35 @@ when the feature is unknown or already `done`
 (an estimate made then would only copy the outcome), when `estimate.md`
 is missing or unreadable, or when tags or size are missing or invalid,
 naming each problem.
+
+**Actual.** `gauntlet done` writes the `actual` block after the feature is
+`done`, prints it and reminds the agent to write the key points. A
+failure there is one warning and never changes `done`'s exit code;
+`--actual <feature-id>` writes the block later (exit 1 when the feature is
+not `done` or its start or end cannot be told). A feature with no
+`estimate.md` gets one with only this block; an earlier block is replaced.
+
+- `lead_time_hours`: `started_at` to `done_at`; `at` is `done_at`, and the
+  history is ordered by it.
+- `phase_hours`: `specify` runs from `started_at` to the approval of
+  `refined`, `planned` and `tasks` from there to their own approval,
+  `implement` to `done_at`. A phase whose ends are unknown or out of order
+  (an approval redone later) is left out.
+- `source` is `state`, or `git` when at least one time was missing from
+  `core/state.json` and came from the commits' author dates: the first
+  commit adding `spec.md`, and the commits where `core/state.json` showed
+  each approval and `done` become true (the latest time each did).
+- `agent_minutes`: the sum over `cost.md`'s rows of finish minus start,
+  or of the written duration when a time is missing; absent when no row
+  has either.
+- `files_changed`, `lines_changed` (added plus removed), `languages` (by
+  extension) and `areas` count the feature's commits — those that changed
+  `specs/<feature-id>/tasks.md`, since every task commit checks a box
+  there — outside `specs/` and `core/state.json`. An area is the `toth/`
+  module of each flow covering the file, else the first two folders of
+  its path (`root` for a file in the root). A commit that checks no box is
+  not counted. Absent without such commits.
+- `ratio`: actual over the midpoint of each estimate, as it was given.
 
 ### Toth: `toth/` and `gauntlet toth find|index`
 

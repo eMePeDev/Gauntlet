@@ -14,7 +14,7 @@ from pathlib import Path
 import typer
 
 from gauntlet.config import GauntletConfig
-from gauntlet.estimating import Estimate, EstimateError, run_estimate, run_similar, run_tags
+from gauntlet.estimating import Estimate, EstimateError, run_estimate, run_similar, run_tags, write_actual
 from gauntlet.estimates import Similar
 from gauntlet.flows import TothError, run_toth_find, run_toth_index
 from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, parse_ref, validate_repo
@@ -347,7 +347,23 @@ def done(
         typer.echo("\n".join(problems))
         raise typer.Exit(code=1)
     typer.echo(f"'{feature_id}' is done.")
+    _record_actual_quietly(root, feature_id)
     _sync_quietly(root, feature_id)
+
+
+def _print_actual(feature_id: str, actual: dict) -> None:
+    ratios = "".join(f"; ×{value:g} of the {phase} estimate" for phase, value in actual.get("ratio", {}).items())
+    typer.echo(f"'{feature_id}' took {_hours(actual['lead_time_hours'])} (from {actual['source']}{ratios})")
+
+
+def _record_actual_quietly(root: Path, feature_id: str) -> None:
+    """Write what the feature took and ask for its key points; never changes `done`'s exit code."""
+    try:
+        _print_actual(feature_id, write_actual(root, feature_id))
+    except Exception as exc:  # the feature is done whether or not it could be measured
+        _warn(f"what '{feature_id}' took was not recorded ({exc}); run `gauntlet estimate --actual {feature_id}`.")
+        return
+    typer.echo(f"Write its key points in {SPECS_DIR}/{feature_id}/estimate.md (the `estimate` skill), for the next estimates.")
 
 
 def _fail(message: str) -> None:
@@ -379,12 +395,13 @@ def estimate(
     feature_id: str = typer.Argument(None, help="Feature to estimate, from the tags and size in its estimate.md."),
     tags: bool = typer.Option(False, "--tags", help="List the tags in use, to reuse before inventing one."),
     similar: str = typer.Option(None, "--similar", help="List the finished features closest to this one."),
+    actual: str = typer.Option(None, "--actual", help="Write what this done feature took (`done` does it by itself)."),
     path: str = _PATH_OPTION,
 ) -> None:
     """Estimate a feature's lead time and write it to its estimate.md, or query past estimates."""
     root = _root(path)
-    if sum((feature_id is not None, tags, similar is not None)) != 1:
-        _fail("Give exactly one of <feature-id>, --tags or --similar <feature-id>.")
+    if sum((feature_id is not None, tags, similar is not None, actual is not None)) != 1:
+        _fail("Give exactly one of <feature-id>, --tags, --similar <feature-id> or --actual <feature-id>.")
     warnings: list[str] = []
     try:
         if tags:
@@ -396,6 +413,8 @@ def estimate(
             _print_similar(matches)
             if not matches:
                 typer.echo(f"No finished feature shares a tag with '{similar}'.")
+        elif actual is not None:
+            _print_actual(actual, write_actual(root, actual))
         else:
             result = run_estimate(root, feature_id)
             warnings = result.warnings

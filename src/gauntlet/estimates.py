@@ -211,16 +211,24 @@ def history_range(hours: list[float]) -> list[float] | None:
     return [_percentile(ordered, 0.25), _percentile(ordered, 0.75)]
 
 
+def usable_estimate(doc: EstimateDoc, phase: str) -> dict | None:
+    """The phase's estimate block, or None when it is absent or holds no range."""
+    block = doc.estimates.get(phase)
+    hours = block.get("lead_time_hours") if isinstance(block, dict) else None
+    if isinstance(hours, list) and len(hours) == 2 and all(is_number(h) for h in hours) and sum(hours) > 0:
+        return block
+    return None
+
+
 def final_estimate(doc: EstimateDoc) -> dict | None:
     """The estimate the feature is judged by: `tasks` when present, else `specify`; None if unusable."""
-    for phase in ("tasks", "specify"):
-        block = doc.estimates.get(phase)
-        if not isinstance(block, dict):
-            continue
-        hours = block.get("lead_time_hours")
-        if isinstance(hours, list) and len(hours) == 2 and all(is_number(h) for h in hours) and sum(hours) > 0:
-            return block
-    return None
+    return usable_estimate(doc, "tasks") or usable_estimate(doc, "specify")
+
+
+def ratios(doc: EstimateDoc, hours: float) -> dict[str, float]:
+    """Actual over the midpoint of each estimate, as it was given."""
+    blocks = {phase: usable_estimate(doc, phase) for phase in ("specify", "tasks")}
+    return {phase: round(hours / midpoint(block), 2) for phase, block in blocks.items() if block is not None}
 
 
 def midpoint(block: dict) -> float:
@@ -234,14 +242,14 @@ def calibration(history: list[Past]) -> float:
     the calibrated number, a factor that works would pull the ratio to 1
     and so undo itself.
     """
-    ratios = []
+    found = []
     for past in history:
         block = final_estimate(past.doc)
         if block is not None:
             applied = block.get("calibration")
             applied = applied if is_number(applied) and applied > 0 else 1.0
-            ratios.append(past.hours / (midpoint(block) / applied))
-    if len(ratios) < MIN_HISTORY:
+            found.append(past.hours / (midpoint(block) / applied))
+    if len(found) < MIN_HISTORY:
         return 1.0
     low, high = CALIBRATION_LIMITS
-    return round(min(max(median(ratios[-CALIBRATION_WINDOW:]), low), high), 2)
+    return round(min(max(median(found[-CALIBRATION_WINDOW:]), low), high), 2)

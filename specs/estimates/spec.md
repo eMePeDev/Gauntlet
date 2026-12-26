@@ -153,9 +153,11 @@ that run them at the right moments.
    files and lines changed, languages (by extension) and areas. The
    feature's commits are the commits that changed
    `specs/<feature-id>/tasks.md` — every task commit checks a box there
-   — and their changes outside `specs/` are what is counted. Areas are
+   — and their changes outside `specs/` and `core/state.json` are what is
+   counted. A feature older than the timestamps gets the times it lacks
+   from git, as in FR8, with `source: git`. Areas are
    the `toth/` modules whose flows cover the changed files, else the
-   first two path segments of each changed file. The ratio is actual
+   first two folders of each changed file's path. The ratio is actual
    over the midpoint of each estimate. A feature with no `estimate.md`
    gets one with only the `actual` block. Failing to write it never
    fails `done`: it warns and `gauntlet estimate --actual <feature-id>`

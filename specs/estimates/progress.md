@@ -3,6 +3,29 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `estimates`; update it after every implemented task (newest first).
 
+## 2026-12-25 — task E done: the actual, at `done`
+
+**Done**
+- `estimating.write_actual`: times, agent minutes, changes, ratios;
+  called by `done` inside a guard, and by `--actual <feature-id>`.
+- The gap task B left open: a time missing from `core/state.json` comes
+  from git, with `source: git`. So `estimates` itself will get a real
+  lead time at `done`, and task F's backfill only has to loop.
+
+**Broken, skipped or pending**
+- Adjusted in the spec: `core/state.json` is not counted as a changed
+  file (the engine writes it), and an area without a `toth/` flow is the
+  first two **folders** of the path; two segments would have made every
+  file in `docs/` or `tests/` an area of its own.
+- `done` leaves `estimate.md` uncommitted beside `core/state.json`: the
+  commit that records `done` must include both.
+
+**Current state**
+- New features are measured from start to end.
+
+**Next**
+- Task F — `--report` and `--backfill`.
+
 ## 2026-12-25 — task D done: estimates from history
 
 **Done**

@@ -5,10 +5,11 @@ covers:
   - "src/gauntlet/cli.py"
   - "src/gauntlet/estimating.py"
   - "src/gauntlet/estimates.py"
-verified_at: 8d67eda8085531b41ac446d39fb5b6563a365548
+verified_at: 7fa728f658d8f0045747b4aaa0234422261d63b0
 tests:
   - "tests/test_estimates.py"
   - "tests/test_estimating.py"
+  - "tests/test_actual.py"
 ---
 # Flow: Time estimate of a feature
 
@@ -19,7 +20,9 @@ and keep it in `specs/<feature-id>/estimate.md` next to them.
 
 ## Entry point
 
-`gauntlet estimate <feature-id>` — `src/gauntlet/cli.py::estimate`.
+`gauntlet estimate <feature-id>` — `src/gauntlet/cli.py::estimate`; and,
+for what the feature took, the end of `gauntlet done`
+(`src/gauntlet/cli.py::_record_actual_quietly`) or `--actual`.
 
 ## Steps
 
@@ -49,6 +52,21 @@ and keep it in `specs/<feature-id>/estimate.md` next to them.
 every `estimate.md` (`src/gauntlet/estimating.py::run_tags`). Neither
 writes.
 
+The actual, at `done` — `src/gauntlet/estimating.py::write_actual`:
+
+1. Take the feature's times from state, and those missing from git —
+   `src/gauntlet/estimating.py::_feature_times`,
+   `src/gauntlet/estimating.py::_git_times`. No start or end: refused.
+2. Hours per phase and in total, and the agent's minutes from `cost.md` —
+   `src/gauntlet/estimating.py::_phase_hours`,
+   `src/gauntlet/estimating.py::_agent_minutes`.
+3. Files, lines, languages and areas of the commits that changed
+   `tasks.md` — `src/gauntlet/estimating.py::_changes`,
+   `src/gauntlet/toth.py::flows_covering`.
+4. The ratio to each estimate, then rewrite only the `actual` key —
+   `src/gauntlet/estimates.py::ratios`,
+   `src/gauntlet/estimates.py::replace_blocks`.
+
 ## Diagram
 
 ```mermaid
@@ -68,6 +86,10 @@ sequenceDiagram
     Est->>Pure: replace_blocks(estimates)
     Est->>File: write
     Est-->>Cli: range, basis, calibration
+    Agent->>Cli: gauntlet done <feature-id>
+    Cli->>Est: write_actual
+    Est->>Est: times (state, git), cost.md, commits of tasks.md
+    Est->>File: write actual
 ```
 
 ## State and data
@@ -79,12 +101,16 @@ sequenceDiagram
 | reads | `tags`, `size` | `specs/<feature-id>/estimate.md` |
 | reads | the others' `tags`, `estimates`, `actual` | `specs/*/estimate.md` |
 | writes | `estimates.specify` or `estimates.tasks` | `specs/<feature-id>/estimate.md` |
+| reads | the feature's timestamps and approvals, also in past commits | `core/state.json` |
+| reads | rows' times | `specs/<feature-id>/cost.md` |
+| reads | flows' `covers`, for the areas | `toth/` |
+| writes | `actual` | `specs/<feature-id>/estimate.md` |
 
 ## Side effects
 
 | Category | Effect | Reversible |
 |---|---|---|
-| filesystem | rewrites the engine's block of `estimate.md` | from git; running it again replaces the same block |
+| filesystem | rewrites the engine's block of `estimate.md`, creating the file at `done` when missing | from git; running it again replaces the same block |
 
 ## Invariants
 
@@ -92,6 +118,7 @@ sequenceDiagram
   byte for byte; the engine never writes it.
 - A refused command writes nothing.
 - A `done` feature is never estimated: hindsight would spoil the history.
+- Failing to record the actual never changes `done`'s exit code.
 
 ## Pitfalls
 
@@ -101,6 +128,12 @@ sequenceDiagram
   turns it back into the string form, so blocks round-trip.
 - Comments **inside** an engine block are lost when it is rewritten.
 
+- Work committed without checking a box in `tasks.md` is not counted in
+  files, lines, languages and areas; lead time does not depend on it.
+- `done` leaves `estimate.md` changed in the working tree, like
+  `core/state.json`: both go in the commit that records `done`.
+
 ## Unknowns
 
-- None.
+- Author dates are used for times from git; on a history whose dates were
+  rewritten they may be wrong. `source: git` marks them.

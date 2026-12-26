@@ -65,7 +65,7 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       Shown in a temp project with four hand-written finished
       `estimate.md` files: the estimate uses their percentiles and factor,
       and the basis is printed.
-- [ ] **E — Actual at `done` (FR4, FR10 reminder).** `estimating.py`:
+- [x] **E — Actual at `done` (FR4, FR10 reminder).** `estimating.py`:
       lead time and phase hours from state timestamps, agent minutes from
       `cost.md`, feature commits = commits that changed
       `specs/<id>/tasks.md`, their `--numstat` outside `specs/` →

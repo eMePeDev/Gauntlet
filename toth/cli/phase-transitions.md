@@ -6,7 +6,7 @@ covers:
   - "src/gauntlet/phases.py"
   - "src/gauntlet/state.py"
   - "src/gauntlet/templates.py"
-verified_at: 8d67eda8085531b41ac446d39fb5b6563a365548
+verified_at: 7fa728f658d8f0045747b4aaa0234422261d63b0
 tests:
   - "tests/test_specify.py"
   - "tests/test_specify_from_issue.py"
@@ -95,7 +95,9 @@ The normal path:
    box, and the `ci` verdict passes; then it sets `phase` to `done` and
    `done_at` to now, and saves — `src/gauntlet/phases.py::run_done`,
    `src/gauntlet/phases.py::unchecked_tasks`,
-   `src/gauntlet/verdict.py::run_verdict`.
+   `src/gauntlet/verdict.py::run_verdict`. Then it records what the
+   feature took, see [time estimate](estimate.md) —
+   `src/gauntlet/cli.py::_record_actual_quietly`.
 
 ## Diagram
 
@@ -170,6 +172,7 @@ times are only in the git history of `core/state.json`.
 | filesystem | `specify`, `refined`, `plan`, `planned` and `tasks` overwrite their document without asking | only from git, if it was committed |
 | state | saves the whole `core/state.json`, one to three times per command | from git |
 | network | `git fetch` of the upstream in the up-to-date check | not applicable: it changes only remote-tracking refs |
+| filesystem | `done` writes the `actual` block of `specs/<feature-id>/estimate.md` | from git |
 | external-service | the issue sync, when on | see [issue sync](issue-sync.md) |
 
 ## Invariants
@@ -183,7 +186,7 @@ times are only in the git history of `core/state.json`.
 - `started_at` is set once, when the feature enters the state; only a
   feature in phase `done` has a `done_at`.
 - A state file without timestamps loads and saves byte-identical.
-- A failing issue sync never changes a phase command's exit code.
+- A failing issue sync or a failure to record the actual never changes a phase command's exit code.
 
 ## Pitfalls
 
