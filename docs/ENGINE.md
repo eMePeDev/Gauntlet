@@ -41,13 +41,14 @@ One JSON file, created on first write, holds the whole lifecycle state:
     "<feature-id>": {
       "phase": "tasks",
       "artifacts": {
-        "specify": {"hash": "<sha256>", "approved": false},
-        "refined": {"hash": "<sha256>", "approved": true},
-        "planned": {"hash": "<sha256>", "approved": true},
-        "tasks":   {"hash": "<sha256>", "approved": false}
+        "specify": {"hash": "<sha256>", "approved": false, "generated_at": "2026-12-20T14:03:11Z"},
+        "refined": {"hash": "<sha256>", "approved": true, "generated_at": "<time>", "approved_at": "<time>"},
+        "planned": {"hash": "<sha256>", "approved": true, "generated_at": "<time>", "approved_at": "<time>"},
+        "tasks":   {"hash": "<sha256>", "approved": false, "generated_at": "<time>"}
       },
       "modules": [],
-      "issue": {"repo": "<owner>/<name>", "number": 12}
+      "issue": {"repo": "<owner>/<name>", "number": 12},
+      "started_at": "2026-12-20T14:03:11Z"
     }
   }
 }
@@ -67,12 +68,23 @@ One JSON file, created on first write, holds the whole lifecycle state:
   when set, so unlinked features serialise exactly as before. The
   repository is stored per feature, so features can point at issues in
   different repositories. One issue is linked to at most one feature.
+- Timestamps are UTC ISO-8601 to the second (`2026-12-20T14:03:11Z`).
+  Per artifact: `generated_at`, when it was recorded, and `approved_at`,
+  when it was approved; recording it again replaces both, so a dropped
+  approval drops its time. Per feature: `started_at`, when it first
+  entered the state (its first `specify`; running `specify` again never
+  moves it), and `done_at`, when `done` succeeded, removed when the
+  feature leaves `done`. All are optional and written only when set:
+  features recorded before they existed load and save unchanged, and
+  simply have no such times.
 - Phase order is fixed: `specify → refined → planned → tasks → implement
   → done`. Starting phase *P* requires the *previous* phase in that order
   to have `approved: true` — except `specify`, which has no predecessor,
   and `done`, whose precondition is `feature.phase == "implement"` (see
   `gauntlet done`). Violating this must be a hard error (exit 1), not a
-  warning. `done` is terminal.
+  warning. `done` is the last phase, but not locked: `implement` (its
+  `tasks` are still approved) or recording a document again reopens the
+  feature and clears `done_at`.
 
 ## Directory layout this engine reads/writes
 
@@ -409,7 +421,8 @@ implement phase the same way `implement` below does.
 Precondition: `tasks` artifact must be `approved: true`. Sets
 `feature.phase = "implement"` in state (no file written, no new artifact
 entry — this phase has no generated document, just the checked-off task
-files themselves).
+files themselves). On a `done` feature this reopens it: `done_at` is
+cleared, and the next `done` writes it anew.
 
 ### `gauntlet done <feature-id>`
 
@@ -423,7 +436,8 @@ with exit 1 and no state change:
 3. `gauntlet verdict --stage ci` passes — otherwise list its `[BLOCK]`
    lines.
 
-On success sets `feature.phase = "done"` (no artifact entry) and prints
+On success sets `feature.phase = "done"` (no artifact entry) and
+`done_at`, and prints
 `'<feature-id>' is done.` The verdict judges only this repository and only
 the current range (`@{u}...HEAD`, falling back as `verdict` does): with
 nothing unpushed most gates have no changes to judge, so `done` means

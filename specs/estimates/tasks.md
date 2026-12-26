@@ -19,7 +19,7 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       **DoD:** `gauntlet toth find src/gauntlet/phases.py` lists the new
       flow; the verdict's `GR-toth-references` and `GR-toth-index` pass on
       the commit.
-- [ ] **B — Phase timestamps (FR1).** `state.utc_now()`;
+- [x] **B — Phase timestamps (FR1).** `state.utc_now()`;
       `ArtifactState.generated_at`/`approved_at` and
       `FeatureState.started_at`/`done_at`,
       optional and written only when set; `record_artifact`, `approve` and

@@ -3,6 +3,34 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `estimates`; update it after every implemented task (newest first).
 
+## 2026-12-25 — task B done: phase timestamps
+
+**Done**
+- `core/state.json`: `generated_at`/`approved_at` per artifact,
+  `started_at`/`done_at` per feature, all from `state.utc_now()` and
+  written only when set. Tests in `tests/test_timestamps.py`; ENGINE.md
+  and the phase-transitions map updated.
+- The three questions task A raised were decided by the user and are in
+  the spec: `started_at` is set once and survives a second `specify`;
+  `implement` may reopen a `done` feature, clearing `done_at`; a dropped
+  approval drops its time.
+
+**Broken, skipped or pending**
+- `estimates` itself entered the state before this task, so it has no
+  `started_at`, and backfill (FR8) covers only features already `done`.
+  Task E must decide what `done` does for a feature with no
+  `started_at`: reading the start from git, as backfill does, is the
+  natural fallback.
+- Tests that patch the clock must patch both `gauntlet.state.utc_now` and
+  `gauntlet.phases.utc_now` (`phases` imports the name).
+
+**Current state**
+- Every phase command run from now on records its times, in this
+  repository too (the CLI is installed editable).
+
+**Next**
+- Task C — `gauntlet estimate <feature-id>` with the cold start.
+
 ## 2026-12-25 — task A done: phase-transition flow mapped
 
 **Done**

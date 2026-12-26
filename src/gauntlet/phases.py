@@ -9,7 +9,7 @@ from pathlib import Path
 from gauntlet.gates import _run_git
 from gauntlet.github import IssueRef
 from gauntlet.layout import SPECS_DIR
-from gauntlet.state import ProjectState
+from gauntlet.state import ProjectState, utc_now
 from gauntlet.templates import (
     CLARIFY_MARKER,
     render_plan,
@@ -73,7 +73,9 @@ def run_tasks(root: Path, feature_id: str) -> Path:
 
 def run_implement(root: Path, feature_id: str) -> None:
     state = ProjectState.load(root)
-    state.features[feature_id].phase = "implement"
+    feature = state.features[feature_id]
+    feature.phase = "implement"
+    feature.done_at = None  # a done feature may be reopened
     state.save()
 
 
@@ -87,7 +89,7 @@ def unchecked_tasks(root: Path, feature_id: str) -> list[str] | None:
 
 
 def run_done(root: Path, feature_id: str) -> list[str]:
-    """Move a feature from `implement` to the terminal `done` phase.
+    """Move a feature from `implement` to `done`, the last phase.
 
     Returns the reasons it was refused (state untouched), or `[]` once the
     feature is `done`: every task checked and `gauntlet verdict --stage ci`
@@ -113,6 +115,7 @@ def run_done(root: Path, feature_id: str) -> list[str]:
         blocking = [line for line in format_human(results).splitlines() if line.startswith("[BLOCK]")]
         return ["`gauntlet verdict --stage ci` does not pass:"] + [f"  {line}" for line in blocking]
     feature.phase = "done"
+    feature.done_at = utc_now()
     state.save()
     return []
 

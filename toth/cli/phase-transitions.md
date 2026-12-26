@@ -6,7 +6,7 @@ covers:
   - "src/gauntlet/phases.py"
   - "src/gauntlet/state.py"
   - "src/gauntlet/templates.py"
-verified_at: f66994b5be4b9b693ffa14ce6351c4c1a82cc52d
+verified_at: 1f57d1412159da069f8cb2296faeafe7a52bd993
 tests:
   - "tests/test_specify.py"
   - "tests/test_specify_from_issue.py"
@@ -15,6 +15,7 @@ tests:
   - "tests/test_full_lifecycle.py"
   - "tests/test_repo_sync.py"
   - "tests/test_done.py"
+  - "tests/test_timestamps.py"
 ---
 # Flow: Phase transitions, specify to done
 
@@ -44,10 +45,12 @@ Shared by the commands below:
   `src/gauntlet/cli.py::_require_up_to_date`,
   `src/gauntlet/phases.py::check_repo_up_to_date`.
 - Recording a document stores a **new** artifact entry (hash of the
-  content, `approved: false`), sets the feature's `phase` to it and saves
+  content, `approved: false`, `generated_at` now), sets the feature's
+  `phase` to it, clears `done_at` and saves; a feature new to the state
+  also gets `started_at`
   — `src/gauntlet/state.py::ProjectState.record_artifact`.
-- Approving flips `approved` on the recorded entry and saves; it changes
-  neither the hash nor the phase —
+- Approving flips `approved` on the recorded entry, sets its
+  `approved_at` and saves; it changes neither the hash nor the phase —
   `src/gauntlet/state.py::ProjectState.approve`.
 - Every command that succeeds ends in the
   [issue sync](issue-sync.md) — `src/gauntlet/cli.py::_sync_quietly`.
@@ -84,13 +87,13 @@ The normal path:
 7. `approve` requires only that a `tasks` artifact is recorded; it
    approves it and enters implement (step 8) in the same command —
    `src/gauntlet/cli.py::approve`.
-8. `implement` requires `tasks` approved and sets `phase` to `implement`:
-   no document, no artifact entry —
+8. `implement` requires `tasks` approved, sets `phase` to `implement` and
+   clears `done_at`: no document, no artifact entry —
    `src/gauntlet/phases.py::run_implement`.
 9. `done` refuses, listing the reasons and leaving the state untouched,
    unless the phase is `implement`, `tasks.md` exists with no unchecked
    box, and the `ci` verdict passes; then it sets `phase` to `done` and
-   saves — `src/gauntlet/phases.py::run_done`,
+   `done_at` to now, and saves — `src/gauntlet/phases.py::run_done`,
    `src/gauntlet/phases.py::unchecked_tasks`,
    `src/gauntlet/verdict.py::run_verdict`.
 
@@ -128,7 +131,7 @@ sequenceDiagram
     Cli->>Phases: run_done
     Phases->>Specs: read tasks.md
     Phases->>Phases: run_verdict(ci)
-    Phases->>State: phase = done, save
+    Phases->>State: phase = done, done_at, save
 ```
 
 ```mermaid
@@ -149,15 +152,16 @@ after `refined` succeeds it reads `planned`, with `planned` unapproved.
 
 | Reads / writes | What | Where |
 |---|---|---|
-| reads and writes | the feature's `phase` | `core/state.json` |
-| reads and writes | per artifact (`specify`, `refined`, `planned`, `tasks`): `hash`, `approved` | `core/state.json` |
+| reads and writes | the feature's `phase`, `started_at`, `done_at` | `core/state.json` |
+| reads and writes | per artifact (`specify`, `refined`, `planned`, `tasks`): `hash`, `approved`, `generated_at`, `approved_at` | `core/state.json` |
 | writes | `issue`, on `specify --from-issue` (and in the issue sync) | `core/state.json` |
 | writes | `spec.md`, `plan.md`, `tasks.md` skeletons | `specs/<feature-id>/` |
 | reads | `spec.md` (`refine`, `refined`), `tasks.md` (`done`) | `specs/<feature-id>/` |
 | reads | the order of phases and the command that approves each | `src/gauntlet/state.py::PHASE_ORDER`, `src/gauntlet/state.py::APPROVAL_COMMAND` |
 
-No time is recorded anywhere: when a phase happened is only in the git
-history of `core/state.json`.
+Every time comes from one clock, `src/gauntlet/state.py::utc_now`, and is
+optional: a feature recorded before timestamps existed has none, and its
+times are only in the git history of `core/state.json`.
 
 ## Side effects
 
@@ -176,18 +180,22 @@ history of `core/state.json`.
 - A refused `done` leaves `core/state.json` byte-identical.
 - `plan`, `tasks` and `implement` run only when the previous document is
   approved.
+- `started_at` is set once, when the feature enters the state; only a
+  feature in phase `done` has a `done_at`.
+- A state file without timestamps loads and saves byte-identical.
 - A failing issue sync never changes a phase command's exit code.
 
 ## Pitfalls
 
 - **`refine` is not read-only.** Run on a feature already further along,
-  it moves `phase` back to `refined` and drops that approval, while
+  it moves `phase` back to `refined` and drops that approval (and its
+  `approved_at`), while
   `planned` and `tasks` keep theirs; `implement` then goes straight back
   to the implement phase. `specify` on an existing feature does the same
   from the start, and overwrites `spec.md`.
-- **`done` can be left.** `docs/ENGINE.md` calls it terminal, but
-  `implement` checks only that `tasks` is approved, so it moves a `done`
-  feature back to `implement`.
+- **`done` can be left.** `implement` checks only that `tasks` is
+  approved, so it reopens a `done` feature. This is intended (decided in
+  `specs/estimates/spec.md`) and clears `done_at`.
 - **Hashes of `planned` and `tasks` are of the skeleton**, taken when it
   was generated; approving does not refresh them, so they do not match
   the document that was approved. `refined` hashes the real spec.
@@ -207,9 +215,6 @@ history of `core/state.json`.
 
 ## Unknowns
 
-- Whether leaving `done` through `implement` is meant as a way to reopen
-  a feature or is a missing check: the code allows it, ENGINE.md says
-  `done` is terminal, and no test covers it.
 - `[phases] require_approval` in `themis.toml` is loaded and saved
   (`src/gauntlet/config.py::GauntletConfig`), but nothing reads it to
   decide anything; whether it is meant to is not stated in the code.

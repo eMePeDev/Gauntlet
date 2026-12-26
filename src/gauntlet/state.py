@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 from gauntlet.github import IssueRef
@@ -25,6 +26,16 @@ APPROVAL_COMMAND = {"refined": "refined", "planned": "planned", "tasks": "approv
 STATE_FILE = "state.json"
 
 
+def utc_now() -> str:
+    """The current time as every timestamp in state.json is written: UTC ISO-8601, to the second."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _present(**values: str | None) -> dict:
+    """Only the values that are set: an absent timestamp is never written, so older files stay as they were."""
+    return {key: value for key, value in values.items() if value is not None}
+
+
 def _hash_content(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
@@ -33,13 +44,24 @@ def _hash_content(content: str) -> str:
 class ArtifactState:
     hash: str
     approved: bool = False
+    generated_at: str | None = None
+    approved_at: str | None = None
 
     def to_dict(self) -> dict:
-        return {"hash": self.hash, "approved": self.approved}
+        return {
+            "hash": self.hash,
+            "approved": self.approved,
+            **_present(generated_at=self.generated_at, approved_at=self.approved_at),
+        }
 
     @classmethod
     def from_dict(cls, data: dict) -> "ArtifactState":
-        return cls(hash=data["hash"], approved=data.get("approved", False))
+        return cls(
+            hash=data["hash"],
+            approved=data.get("approved", False),
+            generated_at=data.get("generated_at"),
+            approved_at=data.get("approved_at"),
+        )
 
 
 @dataclass
@@ -49,6 +71,8 @@ class FeatureState:
     artifacts: dict[str, ArtifactState] = field(default_factory=dict)
     modules: list[str] = field(default_factory=list)
     issue: IssueRef | None = None
+    started_at: str | None = None
+    done_at: str | None = None
 
     def to_dict(self) -> dict:
         data = {
@@ -58,6 +82,7 @@ class FeatureState:
         }
         if self.issue is not None:  # absent = not linked; keeps unlinked state files unchanged
             data["issue"] = self.issue.to_dict()
+        data.update(_present(started_at=self.started_at, done_at=self.done_at))
         return data
 
     @classmethod
@@ -69,6 +94,8 @@ class FeatureState:
             artifacts=artifacts,
             modules=list(data.get("modules", [])),
             issue=IssueRef.from_dict(data["issue"]) if data.get("issue") else None,
+            started_at=data.get("started_at"),
+            done_at=data.get("done_at"),
         )
 
 
@@ -110,13 +137,19 @@ class ProjectState:
         return None
 
     def record_artifact(self, feature_id: str, phase: str, content: str) -> None:
-        feature = self.features.setdefault(feature_id, FeatureState(feature_id=feature_id))
-        feature.artifacts[phase] = ArtifactState(hash=_hash_content(content))
+        now = utc_now()
+        # Only a feature new to the state starts now: re-running `specify` never moves its start,
+        # and a feature older than timestamps keeps none rather than getting a wrong one.
+        feature = self.features.setdefault(feature_id, FeatureState(feature_id=feature_id, started_at=now))
+        feature.artifacts[phase] = ArtifactState(hash=_hash_content(content), generated_at=now)
         feature.phase = phase
+        feature.done_at = None
         self.save()
 
     def approve(self, feature_id: str, phase: str) -> None:
-        self.features[feature_id].artifacts[phase].approved = True
+        artifact = self.features[feature_id].artifacts[phase]
+        artifact.approved = True
+        artifact.approved_at = utc_now()
         self.save()
 
     def is_approved(self, feature_id: str, phase: str) -> bool:
