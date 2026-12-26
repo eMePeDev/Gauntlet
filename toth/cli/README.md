@@ -27,3 +27,4 @@ cli (`docs/architecture.md`): may depend on command and base modules.
 - [Issue sync after a phase command](issue-sync.md) — mapped here
 - [Time estimate of a feature](estimate.md) — mapped here
 - [Phase transitions, specify to done](phase-transitions.md) — mapped here
+- [Verdict, every gate and rule against a change](verdict.md) — mapped here
