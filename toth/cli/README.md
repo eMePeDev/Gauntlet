@@ -25,3 +25,4 @@ cli (`docs/architecture.md`): may depend on command and base modules.
 ## Flows
 
 - [Issue sync after a phase command](issue-sync.md) — mapped here
+- [Phase transitions, specify to done](phase-transitions.md) — mapped here

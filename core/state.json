@@ -205,7 +205,7 @@
       }
     },
     "estimates": {
-      "phase": "tasks",
+      "phase": "implement",
       "artifacts": {
         "specify": {
           "hash": "ed1360349507171f6fdb4b179bcd3dde42baeab891e58e5a7ab4a0abc40da8fe",
@@ -221,7 +221,7 @@
         },
         "tasks": {
           "hash": "348b0763ff5f3617f3245a451936abf38706a1f697b4eb95c0d6e045737f7145",
-          "approved": false
+          "approved": true
         }
       },
       "modules": [],

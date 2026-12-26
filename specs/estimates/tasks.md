@@ -9,7 +9,7 @@ files are edited in `src/gauntlet/scaffold/` and refreshed here with
 `gauntlet init --no-deps`. A commit that changes a file a `toth/` flow
 covers updates that flow (at least its `verified_at`) in the same commit.
 
-- [ ] **A — Map the phase-transition flow.** `toth/cli/phase-transitions.md`
+- [x] **A — Map the phase-transition flow.** `toth/cli/phase-transitions.md`
       from the code as it is: the `cli.py` phase commands (`specify`,
       `refine`, `refined`, `plan`, `planned`, `tasks`, `approve`,
       `implement`, `done`), `phases.py`'s `run_*`, `state.py`'s
