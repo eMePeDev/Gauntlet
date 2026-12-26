@@ -65,8 +65,8 @@ that run them at the right moments.
    export-csv` again; the estimate block for `tasks` is added next to
    the one for `specify`, which stays as it was.
 4. **Actual at done.** The user runs `gauntlet done export-csv`. The
-   engine writes the actual block: lead time from the `specify`
-   timestamp to now, time in each phase, files and lines changed,
+   engine writes the actual block: lead time from `started_at`
+   to now, time in each phase, files and lines changed,
    languages and areas derived from the feature's commits, and the
    ratio to each estimate. It prints a reminder to write the key points.
    The agent, with the `estimate` skill, adds 3–5 key points and notes
@@ -87,11 +87,15 @@ that run them at the right moments.
 
 1. **Phase timestamps.** `core/state.json` gains, per artifact,
    `generated_at` (when the artifact was recorded) and `approved_at`
-   (when it was approved), and, per feature, `done_at`; all UTC
+   (when it was approved), and, per feature, `started_at` (its first
+   `specify`, never moved by a later one) and `done_at`; all UTC
    ISO-8601 (`2026-12-20T14:03:11Z`). They are written by the existing
    commands at the moment they record or approve (`specify`, `refine`,
    `refined`, `plan`, `planned`, `tasks`, `approve`, `implement`,
-   `done`); re-recording an artifact updates `generated_at`. Older state
+   `done`); re-recording an artifact updates `generated_at` and, since it
+   drops the approval, its `approved_at` too. A `done` feature can be
+   reopened (`implement`, or recording a document again): that clears
+   `done_at`, which the next `done` writes anew. Older state
    files without them still load, and features without them are simply
    missing those times. ENGINE.md's schema documents the fields.
 2. **`specs/<feature-id>/estimate.md`.** A file the agent and the engine
@@ -143,7 +147,7 @@ that run them at the right moments.
    feature's score and actual, and the factor. Missing tags or size →
    exit 1 naming what is missing.
 4. **Actual at `done`.** After `done` succeeds, the engine writes the
-   `actual` block: lead time from `specify`'s `generated_at` to
+   `actual` block: lead time from `started_at` to
    `done_at`; phase hours from consecutive timestamps; agent minutes as
    the sum of `cost.md` durations when that file exists; and, from git,
    files and lines changed, languages (by extension) and areas. The
@@ -224,6 +228,10 @@ that run them at the right moments.
 
 ## Open Questions
 
+- None. Decided with the user 2026-12-25, after mapping the phase flow
+  (task A): lead time starts at `started_at`, so re-running `specify`
+  does not reset it; `implement` may reopen a `done` feature, clearing
+  `done_at`; re-running `refine` drops `approved_at` with the approval.
 - None. Decided 2026-12-20, to confirm with the user before `refined`:
   lead time is calendar time from spec to done; the default size ranges
   are those in FR6; agent minutes keep coming from `cost.md`; a

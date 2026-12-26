@@ -20,12 +20,17 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       flow; the verdict's `GR-toth-references` and `GR-toth-index` pass on
       the commit.
 - [ ] **B — Phase timestamps (FR1).** `state.utc_now()`;
-      `ArtifactState.generated_at`/`approved_at` and `FeatureState.done_at`,
+      `ArtifactState.generated_at`/`approved_at` and
+      `FeatureState.started_at`/`done_at`,
       optional and written only when set; `record_artifact`, `approve` and
-      `run_done` set them. ENGINE.md's `state.json` schema documents them;
+      `run_done` set them;
+      `started_at` only on the first `specify`; reopening a `done` feature
+      clears `done_at`. ENGINE.md's `state.json` schema documents them;
       the phase-transitions map shows where they are written.
       **DoD:** tests: each command writes its field (clock replaced),
-      re-recording updates `generated_at`, an old `state.json` without the
+      re-recording updates `generated_at`
+      and drops `approved_at`, a second `specify` keeps `started_at`,
+      reopening clears `done_at`, an old `state.json` without the
       fields loads and saves byte-identical. Shown in a temp project
       (`gauntlet init`): `specify` → `refined` → `planned` leaves the three
       timestamps in `core/state.json`.

@@ -13,12 +13,13 @@ engine, judgment in a skill.
    first task maps it as `toth/cli/phase-transitions.md`, so the
    timestamp changes are made against a map, per the `toth` skill.
 2. **Timestamps in state (FR1).** `ArtifactState` gains `generated_at`
-   and `approved_at`, `FeatureState` gains `done_at`, all optional
+   and `approved_at`, `FeatureState` gains `started_at` and `done_at`, all optional
    strings, written only when set (an old `state.json` loads and saves
    unchanged until a command touches that feature). One clock function
    in `state.py` (`utc_now()`, ISO-8601 with `Z`, seconds precision)
    that tests replace. `record_artifact` sets `generated_at`, `approve`
-   sets `approved_at`, `run_done` sets `done_at`.
+   sets `approved_at`, `run_done` sets `done_at`; a new feature gets
+   `started_at`, and leaving `done` clears `done_at`.
 3. **The estimate file and the arithmetic, pure (FR2, FR3, FR5).** A new
    base module `estimates.py` owns `specs/<id>/estimate.md`: parse it
    (reusing `toth.parse_front_matter`), validate tags (closed dimensions,
