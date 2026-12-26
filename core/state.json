@@ -230,6 +230,22 @@
         "number": 7
       },
       "done_at": "2026-12-26T18:22:05Z"
+    },
+    "gates-that-bite": {
+      "phase": "specify",
+      "artifacts": {
+        "specify": {
+          "hash": "33547843d989b135705dad3fb0b340649d9c84714b8befec382eac95d9b3ccc6",
+          "approved": false,
+          "generated_at": "2026-12-26T18:27:12Z"
+        }
+      },
+      "modules": [],
+      "issue": {
+        "repo": "eMePeDev/Gauntlet",
+        "number": 8
+      },
+      "started_at": "2026-12-26T18:27:12Z"
     }
   }
 }
