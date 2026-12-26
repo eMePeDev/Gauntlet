@@ -89,3 +89,61 @@ def test_unknown_and_done_features_are_refused(shop: Path) -> None:
     state.features["shop"].phase = "done"
     state.save()
     assert "'shop' is done" in _run(shop, "estimate", "shop", code=1)
+
+
+def _finished(root: Path, name: str, hours: float, at: str, estimate: str = "[5, 15]", area: str = "cli") -> None:
+    path = root / "specs" / name / "estimate.md"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        f"---\ntags:\n  area: [{area}]\n  kind: [new-command]\nsize: M\n"
+        f"estimates:\n  specify: {{lead_time_hours: {estimate}, calibration: 1.0}}\n"
+        f"actual: {{lead_time_hours: {hours}, at: {at}}}\n---\n\n## Key points\n",
+        encoding="utf-8",
+    )
+
+
+@pytest.fixture
+def history(shop: Path) -> Path:
+    for i, hours in enumerate([10, 14, 18, 22], start=1):
+        _finished(shop, f"past{i}", hours, f"2026-01-0{i}T00:00:00Z")
+    return shop
+
+
+def test_estimate_from_history(history: Path) -> None:
+    output = _run(history, "estimate", "shop")
+
+    # p25–p75 of 10, 14, 18, 22 is 13–19; the median of actual/10 is 1.6
+    assert "lead time 20.8h–30.4h (basis: past4, past3, past2, past1; calibration ×1.6)" in output
+    assert "past4: similarity 0.83, took 22h" in output
+    assert _doc(history).estimates["specify"]["basis"] == ["past4", "past3", "past2", "past1"]
+
+
+def test_too_few_similar_features_fall_back_to_the_size(shop: Path) -> None:
+    _finished(shop, "past1", 10, "2026-01-01T00:00:00Z")
+
+    assert "size M default, only 1 similar feature(s)" in _run(shop, "estimate", "shop")
+
+
+def test_similar_writes_nothing(history: Path) -> None:
+    before = (history / "specs/shop/estimate.md").read_bytes()
+
+    output = _run(history, "estimate", "--similar", "shop")
+
+    assert output.splitlines()[0] == "  past4: similarity 0.83, took 22h"
+    assert (history / "specs/shop/estimate.md").read_bytes() == before
+
+
+def test_tags_counts_every_feature_and_warns_on_a_broken_file(history: Path) -> None:
+    _finished(history, "docs-one", 1, "2026-01-09T00:00:00Z", area="docs")
+    (history / "specs/past1/estimate.md").write_text("---\ntags: [\n---\n", encoding="utf-8")
+
+    output = _run(history, "estimate", "--tags")
+
+    assert "area: cli (4), docs (1)" in output
+    assert "integration: none yet" in output
+    assert "specs/past1/estimate.md skipped" in output
+
+
+@pytest.mark.parametrize("args", [[], ["shop", "--tags"], ["--tags", "--similar", "shop"]])
+def test_exactly_one_form(shop: Path, args: list[str]) -> None:
+    assert "exactly one of" in _run(shop, "estimate", *args, code=1)

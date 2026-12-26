@@ -524,7 +524,7 @@ the command's exit code is unchanged. A reconcile failure ends with "run
 an issue and `gauntlet link` it. With the opt-in off nothing is called
 (a `--repo` given anyway is reported as ignored).
 
-### `gauntlet estimate <feature-id>`
+### `gauntlet estimate <feature-id> | --tags | --similar <feature-id>`
 
 Estimates a feature's **lead time**: calendar hours from its first
 `specify` to `done`, nights and waiting included.
@@ -559,9 +559,30 @@ refused.
 The command writes the block of the feature's current phase — `specify`
 until a `tasks` artifact is recorded, `tasks` from then on — leaving the
 other one as it was, and prints the range, its basis and the calibration.
-The range is the size's, from `[estimate]` in `themis.toml`.
 
-Exits 1, writing nothing, when the feature is unknown or already `done`
+**Range.** The history is every other feature whose `estimate.md` has an
+`actual` lead time. Each is scored 0–1 by tag overlap: per dimension, the
+shared tags over all tags of the two (Jaccard), averaged with weights
+`area` 3, `kind` 2, `language` 1, `integration` 1; a dimension empty on
+both sides does not count. The basis is the best five with a score above
+zero, the newer first on a tie. Four or more give the 25th–75th percentile
+of their actual lead times (linear interpolation), three give min–max,
+fewer give the size's range from `[estimate]` in `themis.toml`, and
+`basis` then says why instead of listing features.
+
+**Calibration.** The range is multiplied by the median of actual over
+estimate for the last ten features that have both (the `tasks` estimate
+when present, else `specify`), clamped to 0.5–3; it is 1 with fewer than
+three. The estimate's midpoint is taken before its own calibration, so a
+factor that works does not undo itself.
+
+`--tags` lists the tags in use per dimension with how many features use
+each. `--similar <feature-id>` prints the ranked basis with scores and
+actual lead times, and writes nothing. An unreadable `estimate.md` of
+another feature is one warning and is left out.
+
+Exits 1, writing nothing, when not exactly one of the forms is given,
+when the feature is unknown or already `done`
 (an estimate made then would only copy the outcome), when `estimate.md`
 is missing or unreadable, or when tags or size are missing or invalid,
 naming each problem.

@@ -14,7 +14,8 @@ from pathlib import Path
 import typer
 
 from gauntlet.config import GauntletConfig
-from gauntlet.estimating import Estimate, EstimateError, run_estimate
+from gauntlet.estimating import Estimate, EstimateError, run_estimate, run_similar, run_tags
+from gauntlet.estimates import Similar
 from gauntlet.flows import TothError, run_toth_find, run_toth_index
 from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, parse_ref, validate_repo
 from gauntlet.layout import SPECS_DIR
@@ -358,6 +359,11 @@ def _hours(value: float) -> str:
     return f"{value:g}h"
 
 
+def _print_similar(similar: list[Similar]) -> None:
+    for item in similar:
+        typer.echo(f"  {item.feature_id}: similarity {item.score:.2f}, took {_hours(item.hours)}")
+
+
 def _print_estimate(feature_id: str, result: Estimate) -> None:
     low, high = result.lead_time_hours
     basis = result.basis if isinstance(result.basis, str) else ", ".join(result.basis)
@@ -365,19 +371,39 @@ def _print_estimate(feature_id: str, result: Estimate) -> None:
         f"'{feature_id}' at {result.phase}: lead time {_hours(low)}–{_hours(high)} "
         f"(basis: {basis}; calibration ×{result.calibration:g})"
     )
+    _print_similar(result.similar)
 
 
 @app.command()
 def estimate(
-    feature_id: str = typer.Argument(..., help="Feature to estimate, from the tags and size in its estimate.md."),
+    feature_id: str = typer.Argument(None, help="Feature to estimate, from the tags and size in its estimate.md."),
+    tags: bool = typer.Option(False, "--tags", help="List the tags in use, to reuse before inventing one."),
+    similar: str = typer.Option(None, "--similar", help="List the finished features closest to this one."),
     path: str = _PATH_OPTION,
 ) -> None:
-    """Estimate a feature's lead time and write it to its estimate.md."""
+    """Estimate a feature's lead time and write it to its estimate.md, or query past estimates."""
     root = _root(path)
+    if sum((feature_id is not None, tags, similar is not None)) != 1:
+        _fail("Give exactly one of <feature-id>, --tags or --similar <feature-id>.")
+    warnings: list[str] = []
     try:
-        _print_estimate(feature_id, run_estimate(root, feature_id))
+        if tags:
+            in_use, warnings = run_tags(root)
+            for dimension, counts in in_use.items():
+                typer.echo(f"{dimension}: " + (", ".join(f"{tag} ({n})" for tag, n in counts) or "none yet"))
+        elif similar is not None:
+            matches, warnings = run_similar(root, similar)
+            _print_similar(matches)
+            if not matches:
+                typer.echo(f"No finished feature shares a tag with '{similar}'.")
+        else:
+            result = run_estimate(root, feature_id)
+            warnings = result.warnings
+            _print_estimate(feature_id, result)
     except EstimateError as exc:
         _fail(str(exc))
+    for warning in warnings:
+        _warn(warning)
 
 
 @app.command()

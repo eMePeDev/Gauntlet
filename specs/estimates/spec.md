@@ -160,7 +160,9 @@ that run them at the right moments.
    gets one with only the `actual` block. Failing to write it never
    fails `done`: it warns and `gauntlet estimate --actual <feature-id>`
    writes it later.
-5. **Calibration.** The factor is the median of actual/estimate-midpoint
+5. **Calibration.** The factor is the median of actual/estimate-midpoint,
+   the midpoint taken before that estimate's own calibration (otherwise a
+   factor that works pulls the ratio to 1 and undoes itself),
    over the last ten finished features that have both (the `tasks`
    estimate when present, else `specify`), clamped to 0.5–3; with fewer
    than three such features it is 1.

@@ -52,7 +52,7 @@ covers updates that flow (at least its `verified_at`) in the same commit.
       `estimate.md` with tags and size `M` gets `lead_time_hours: [4, 12]`;
       run again after `tasks`, the `specify` block is unchanged and a
       `tasks` block is added.
-- [ ] **D — Estimates from history (FR3, FR5, FR7 `--tags`/`--similar`).**
+- [x] **D — Estimates from history (FR3, FR5, FR7 `--tags`/`--similar`).**
       In `estimates.py`: weighted Jaccard (3/2/1/1), top-5 basis with
       score > 0, range (p25–p75 with ≥4, min–max with 3, default below 3),
       calibration (median of the last 10 ratios, tasks else specify,

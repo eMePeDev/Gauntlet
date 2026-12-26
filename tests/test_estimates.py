@@ -106,3 +106,59 @@ def test_a_bad_configured_range_is_named(bad: object) -> None:
 def test_estimate_must_be_a_table() -> None:
     with pytest.raises(ValueError, match="table"):
         estimates.size_range("M", [1, 2])
+
+
+def _past(name: str, hours: float, tags: dict | None = None, estimate: list | None = None, factor: float = 1.0) -> estimates.Past:
+    blocks = {"specify": {"lead_time_hours": estimate, "calibration": factor}} if estimate else {}
+    doc = estimates.EstimateDoc(tags=tags or GOOD_TAGS, estimates=blocks, actual={"lead_time_hours": hours})
+    return estimates.Past(name, doc)
+
+
+def test_similarity_weighs_dimensions() -> None:
+    base = {"area": ["cli", "issues"], "kind": ["fix"], "language": ["python"]}
+
+    assert estimates.similarity(base, base) == 1.0
+    assert estimates.similarity(base, {"area": ["docs"], "kind": ["chore"]}) == 0.0
+    # area shares 1 of 2 (weight 3), kind equal (2), language only on one side (1): 3.5 / 6
+    assert estimates.similarity(base, {"area": ["cli"], "kind": ["fix"]}) == pytest.approx(3.5 / 6)
+    assert estimates.similarity({}, {}) == 0.0
+
+
+def test_most_similar_drops_strangers_keeps_five_and_prefers_the_newer() -> None:
+    history = [_past(f"f{i}", i) for i in range(1, 7)] + [_past("stranger", 99, {"area": ["x"], "kind": ["y"]})]
+
+    assert [s.feature_id for s in estimates.most_similar(GOOD_TAGS, history)] == ["f6", "f5", "f4", "f3", "f2"]
+
+
+@pytest.mark.parametrize(
+    ("hours", "expected"),
+    [([1, 2], None), ([5, 1, 3], [1, 5]), ([4, 1, 3, 2], [1.75, 3.25]), ([1, 2, 3, 4, 100], [2, 4])],
+)
+def test_history_range(hours: list[float], expected: list[float] | None) -> None:
+    assert estimates.history_range(hours) == expected
+
+
+def test_calibration_is_the_median_ratio_of_the_last_ten() -> None:
+    old = [_past(f"old{i}", 30, estimate=[5, 15]) for i in range(20)]
+    recent = [_past(f"new{i}", hours, estimate=[5, 15]) for i, hours in enumerate([12] * 5 + [14] * 5)]
+
+    assert estimates.calibration(old + recent) == 1.3
+
+
+def test_calibration_limits_and_too_little_history() -> None:
+    assert estimates.calibration([_past("a", 50, estimate=[5, 15])] * 2 + [_past("no-estimate", 9)]) == 1.0
+    assert estimates.calibration([_past("a", 100, estimate=[5, 15])] * 3) == 3.0
+    assert estimates.calibration([_past("a", 1, estimate=[5, 15])] * 3) == 0.5
+
+
+def test_a_calibration_that_works_does_not_undo_itself() -> None:
+    # Raw estimates of 10h that take 20h, already corrected by ×2 to 20h.
+    assert estimates.calibration([_past("a", 20, estimate=[10, 30], factor=2.0)] * 3) == 2.0
+
+
+def test_the_tasks_estimate_is_the_one_judged() -> None:
+    specify, tasks = {"lead_time_hours": [1, 2]}, {"lead_time_hours": [3, 4]}
+
+    assert estimates.final_estimate(estimates.EstimateDoc(estimates={"specify": specify, "tasks": tasks})) == tasks
+    assert estimates.final_estimate(estimates.EstimateDoc(estimates={"specify": specify, "tasks": "?"})) == specify
+    assert estimates.final_estimate(estimates.EstimateDoc()) is None

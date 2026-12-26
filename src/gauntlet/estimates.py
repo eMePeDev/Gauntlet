@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from statistics import median
 
 import yaml
 
@@ -135,3 +136,112 @@ def size_range(size: str, configured: dict | None) -> list[float]:
     if not numbers or len(value) != 2 or not 0 < value[0] <= value[1]:
         raise ValueError(f"[estimate] {size} in themis.toml must be [min, max] in hours, with 0 < min <= max")
     return list(value)
+
+
+WEIGHTS = {"area": 3, "kind": 2, "language": 1, "integration": 1}
+BASIS_SIZE = 5  # most similar features an estimate rests on
+MIN_HISTORY = 3  # fewer similar (or calibrating) features than this are not enough
+CALIBRATION_WINDOW = 10
+CALIBRATION_LIMITS = (0.5, 3.0)
+
+
+@dataclass
+class Past:
+    """A feature whose actual lead time is known."""
+
+    feature_id: str
+    doc: EstimateDoc
+
+    @property
+    def hours(self) -> float:
+        return self.doc.actual["lead_time_hours"]
+
+
+@dataclass
+class Similar:
+    feature_id: str
+    score: float  # 0–1
+    hours: float
+
+
+def is_number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def has_actual(doc: EstimateDoc) -> bool:
+    return bool(doc.actual) and is_number(doc.actual.get("lead_time_hours"))
+
+
+def tag_set(tags: object, dimension: str) -> set[str]:
+    values = tags.get(dimension) if isinstance(tags, dict) else None
+    return {value for value in values if isinstance(value, str)} if isinstance(values, list) else set()
+
+
+def similarity(one: object, other: object) -> float:
+    """Weighted tag overlap, 0–1: Jaccard per dimension; one empty on both sides does not count."""
+    score = total = 0.0
+    for dimension, weight in WEIGHTS.items():
+        a, b = tag_set(one, dimension), tag_set(other, dimension)
+        if a or b:
+            total += weight
+            score += weight * len(a & b) / len(a | b)
+    return score / total if total else 0.0
+
+
+def most_similar(tags: object, history: list[Past]) -> list[Similar]:
+    """The best matches with any overlap; `history` is oldest first, and the newer wins a tie."""
+    scored = [Similar(past.feature_id, similarity(tags, past.doc.tags), past.hours) for past in reversed(history)]
+    return sorted((s for s in scored if s.score > 0), key=lambda s: -s.score)[:BASIS_SIZE]
+
+
+def _percentile(ordered: list[float], fraction: float) -> float:
+    position = (len(ordered) - 1) * fraction
+    low = int(position)
+    high = min(low + 1, len(ordered) - 1)
+    return ordered[low] + (ordered[high] - ordered[low]) * (position - low)
+
+
+def history_range(hours: list[float]) -> list[float] | None:
+    """The middle half of the actual lead times (all of them below four), or None without enough."""
+    if len(hours) < MIN_HISTORY:
+        return None
+    ordered = sorted(hours)
+    if len(ordered) < 4:
+        return [ordered[0], ordered[-1]]
+    return [_percentile(ordered, 0.25), _percentile(ordered, 0.75)]
+
+
+def final_estimate(doc: EstimateDoc) -> dict | None:
+    """The estimate the feature is judged by: `tasks` when present, else `specify`; None if unusable."""
+    for phase in ("tasks", "specify"):
+        block = doc.estimates.get(phase)
+        if not isinstance(block, dict):
+            continue
+        hours = block.get("lead_time_hours")
+        if isinstance(hours, list) and len(hours) == 2 and all(is_number(h) for h in hours) and sum(hours) > 0:
+            return block
+    return None
+
+
+def midpoint(block: dict) -> float:
+    return sum(block["lead_time_hours"]) / 2
+
+
+def calibration(history: list[Past]) -> float:
+    """How far off this project's estimates run: the median of actual over estimate, recent features only.
+
+    Each estimate counts as it was **before** its own calibration. Against
+    the calibrated number, a factor that works would pull the ratio to 1
+    and so undo itself.
+    """
+    ratios = []
+    for past in history:
+        block = final_estimate(past.doc)
+        if block is not None:
+            applied = block.get("calibration")
+            applied = applied if is_number(applied) and applied > 0 else 1.0
+            ratios.append(past.hours / (midpoint(block) / applied))
+    if len(ratios) < MIN_HISTORY:
+        return 1.0
+    low, high = CALIBRATION_LIMITS
+    return round(min(max(median(ratios[-CALIBRATION_WINDOW:]), low), high), 2)

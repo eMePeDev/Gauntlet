@@ -3,6 +3,28 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `estimates`; update it after every implemented task (newest first).
 
+## 2026-12-25 — task D done: estimates from history
+
+**Done**
+- `estimates.py`: `similarity`, `most_similar`, `history_range`,
+  `calibration`; `estimating.py`: history loading, `--tags`, `--similar`.
+
+**Broken, skipped or pending**
+- FR5 corrected in the spec: the ratio uses the estimate before its own
+  calibration. Against the calibrated number, a factor that works would
+  pull the median back to 1 and undo itself (there is a test for it).
+- History is ordered by `actual.at`, so task E must write there the time
+  the feature was done, not the time the block was written.
+- Any shared tag gives a score above zero, so in a one-language project
+  `language: [python]` alone makes features "similar". The weights keep
+  them last; the printed scores show it.
+
+**Current state**
+- Works from hand-written `actual` blocks; nothing writes them yet.
+
+**Next**
+- Task E — actual at `done`.
+
 ## 2026-12-25 — task C done: `gauntlet estimate` with the cold start
 
 **Done**
