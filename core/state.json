@@ -232,7 +232,7 @@
       "done_at": "2026-12-26T18:22:05Z"
     },
     "gates-that-bite": {
-      "phase": "planned",
+      "phase": "tasks",
       "artifacts": {
         "specify": {
           "hash": "33547843d989b135705dad3fb0b340649d9c84714b8befec382eac95d9b3ccc6",
@@ -247,8 +247,14 @@
         },
         "planned": {
           "hash": "2931572808a728c2a29da1e87752ee718b2c4371579f49083ba20224be74e258",
+          "approved": true,
+          "generated_at": "2026-12-30T00:34:13Z",
+          "approved_at": "2026-12-30T01:09:55Z"
+        },
+        "tasks": {
+          "hash": "bed73b6e0cdb4a8b53a178805c9f6f6d9d2672ce25ecd376f1c832b19a8ecec0",
           "approved": false,
-          "generated_at": "2026-12-30T00:34:13Z"
+          "generated_at": "2026-12-30T01:09:55Z"
         }
       },
       "modules": [],
