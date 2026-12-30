@@ -156,12 +156,12 @@ Flows consulted: `toth/cli/verdict.md` (mapped for this feature),
 
 - **Should this repository require a terminal for approvals?** Today the
   user approves in chat and the agent runs the command, which
-  `require_terminal = true` would refuse. Recommended: leave it `false`
-  here and rely on the record.
+  `require_terminal = true` would refuse. **Resolved (user, 2026-12-29):**
+  no. Leave it `false` here and rely on the record.
 - **Should the checks also run on every commit?** This repository's suite
-  took 43 seconds on 2026-12-26. Recommended: no, only on push and
-  `done`; the `task-loop` skill already runs the suite for each task.
+  took 43 seconds on 2026-12-26. **Resolved (user, 2026-12-29):** no, only
+  on push and `done`; the `task-loop` skill already runs the suite for each task.
 - **Should the two new gates block from the first release?** Projects
   that upgrade get `approved-documents` only for new approvals, and
-  `project-checks` only once they declare a command. Recommended: yes,
-  `hard`; `[gates]` can relax them.
+  `project-checks` only once they declare a command. **Resolved (user,
+  2026-12-29):** yes, `hard`; `[gates]` can relax them.
