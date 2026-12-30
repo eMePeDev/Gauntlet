@@ -37,7 +37,7 @@ only this one.
      tell the user and stop. Note: `applies_to` tells agents which rules
      to read for their work; `gauntlet verdict` runs every rule-pack rule
      at every stage regardless.
-2. **Choose the enforcement.** Only seven `kind`s are checked by code:
+2. **Choose the enforcement.** Only eight `kind`s are checked by code:
 
    | `kind` | `params` | Fails when |
    |---|---|---|
@@ -48,12 +48,13 @@ only this one.
    | `toth_freshness` | none | a changed path matches a `toth/` flow document's `covers` and the document is not changed too |
    | `toth_references` | none | a `toth/` flow document's `path::symbol`, `covers` glob or `tests` path no longer matches the code, or its front matter is unreadable |
    | `toth_index` | none | `toth/README.md`'s index block differs from what `gauntlet toth index` writes |
+   | `handoff_log_required` | none read by the check | a `- [x]` line was added to `specs/<feature-id>/tasks.md` and that feature's `progress.md` did not change |
 
    Globs use `fnmatch`, where `*` also matches `/`. Changed paths are the
    staged files at pre-commit and the pushed range at pre-push.
    Any other `kind` — pick a short descriptive snake_case name such as
-   `handoff_log_required` — is **guidance only**: the verdict prints
-   `PASS` "no automated checker" for it and agents follow it by reading
+   `naming_convention_required` — is **guidance only**: the verdict prints
+   `[GUIDE]` "no automated checker" for it and agents follow it by reading
    it. Tell the user which of the two this rule is before writing it.
 3. **Write `themis/rules/<id>.yaml`** (never `themis/rules/builtin/`,
    which `gauntlet init` overwrites):

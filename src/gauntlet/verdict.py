@@ -1,4 +1,4 @@
-"""The verdict engine: runs every gate and rule pack and reports PASS/BLOCK/WARN.
+"""The verdict engine: runs every gate and rule pack and reports PASS/BLOCK/WARN/GUIDE.
 
 See docs/ENGINE.md's `gauntlet verdict` section for the exact contract.
 """
@@ -38,10 +38,18 @@ class GateResult:
     passed: bool
     strictness: str
     message: str
+    evaluated: bool = True  # False: nothing was checked, so `passed` is only "not failed"
 
     @property
     def blocking(self) -> bool:
         return not self.passed and self.strictness == "hard"
+
+
+def _result(check_id: str, outcome: tuple[bool | None, str], strictness: str) -> GateResult:
+    passed, message = outcome
+    return GateResult(
+        id=check_id, passed=passed is not False, strictness=strictness, message=message, evaluated=passed is not None
+    )
 
 
 def run_verdict(root: Path, stage: str) -> list[GateResult]:
@@ -51,21 +59,11 @@ def run_verdict(root: Path, stage: str) -> list[GateResult]:
 
     results = []
     for gate_id, gate_fn in _BUILTIN_GATES.items():
-        passed, message = gate_fn(root, state, mode)
-        results.append(
-            GateResult(id=gate_id, passed=passed, strictness=config.strictness_for(gate_id, "hard"), message=message)
-        )
+        results.append(_result(gate_id, gate_fn(root, state, mode), config.strictness_for(gate_id, "hard")))
 
     for rule in load_rule_packs(root):
-        passed, message = evaluate_rule(root, rule, mode)
-        results.append(
-            GateResult(
-                id=rule.id,
-                passed=passed,
-                strictness=config.strictness_for(rule.id, rule.default_strictness),
-                message=message,
-            )
-        )
+        strictness = config.strictness_for(rule.id, rule.default_strictness)
+        results.append(_result(rule.id, evaluate_rule(root, rule, mode), strictness))
 
     return results
 
@@ -77,7 +75,10 @@ def verdict_passed(results: list[GateResult]) -> bool:
 def format_human(results: list[GateResult]) -> str:
     lines = []
     for result in results:
-        status = "PASS" if result.passed else ("BLOCK" if result.blocking else "WARN")
+        if not result.evaluated:
+            status = "GUIDE"
+        else:
+            status = "PASS" if result.passed else ("BLOCK" if result.blocking else "WARN")
         lines.append(f"[{status}] ({result.strictness}) {result.id}: {result.message}")
     blocking_count = sum(1 for r in results if r.blocking)
     if blocking_count:
@@ -96,6 +97,7 @@ def format_json(results: list[GateResult]) -> str:
                     "passed": r.passed,
                     "strictness": r.strictness,
                     "blocking": r.blocking,
+                    "evaluated": r.evaluated,
                     "message": r.message,
                 }
                 for r in results

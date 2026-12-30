@@ -1,5 +1,7 @@
 """Verdict gate logic — the 5 built-in hard gates plus rule-pack evaluators.
 
+A gate or evaluator returns whether it passed and a message; `None` instead
+of a bool means it checked nothing, which the report shows as guidance.
 See docs/ENGINE.md's `gauntlet verdict` section for the exact contract.
 """
 
@@ -292,6 +294,24 @@ def _evaluate_toth_index(root: Path, rule: RuleDefinition, mode: str) -> tuple[b
     return True, "toth/README.md index is up to date"
 
 
+_CHECKED_BOX = re.compile(r"^\s*- \[x\]")
+
+
+def _evaluate_handoff_log(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+    checked: set[str] = set()
+    for line in added_lines(root, mode):
+        parts = line.path.split("/")
+        if len(parts) == 3 and parts[0] == SPECS_DIR and parts[2] == "tasks.md" and _CHECKED_BOX.match(line.text):
+            checked.add(parts[1])
+    if not checked:
+        return True, "no task was checked off"
+    files = set(changed_files(root, mode))
+    missing = [f"{SPECS_DIR}/{fid}/progress.md" for fid in sorted(checked) if f"{SPECS_DIR}/{fid}/progress.md" not in files]
+    if missing:
+        return False, f"Task(s) checked off without updating the handoff record: {', '.join(missing)}"
+    return True, "the handoff record was updated with the checked task(s)"
+
+
 _RULE_EVALUATORS = {
     "commit_message_pattern": _evaluate_commit_message_pattern,
     "path_requires_companion": _evaluate_path_requires_companion,
@@ -300,11 +320,12 @@ _RULE_EVALUATORS = {
     "toth_freshness": _evaluate_toth_freshness,
     "toth_references": _evaluate_toth_references,
     "toth_index": _evaluate_toth_index,
+    "handoff_log_required": _evaluate_handoff_log,
 }
 
 
-def evaluate_rule(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:
+def evaluate_rule(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool | None, str]:
     evaluator = _RULE_EVALUATORS.get(rule.kind)
     if evaluator is None:
-        return True, f"no automated checker for rule kind {rule.kind!r}"
+        return None, f"no automated checker for rule kind {rule.kind!r}"
     return evaluator(root, rule, mode)

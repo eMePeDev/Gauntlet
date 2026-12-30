@@ -733,8 +733,9 @@ No feature argument — evaluates the whole project. Runs, in order:
    `themis/rules/` (project-authored; not recursive into other
    subdirectories), each with `id`, `description`, `kind`,
    `default_strictness`, `params`. A project-local pack overrides a
-   built-in one of the same `id`. Only seven `kind` values have an actual
-   checker today (anything else is a no-op that always passes):
+   built-in one of the same `id`. Only eight `kind` values have an actual
+   checker today; any other checks nothing, never fails, and is reported
+   as `GUIDE`, whatever its strictness:
    - `commit_message_pattern` (`params.pattern`, a regex): fail if the
      latest commit's first line doesn't match.
    - `path_requires_companion` (`params.trigger_globs`,
@@ -826,14 +827,19 @@ No feature argument — evaluates the whole project. Runs, in order:
      what `gauntlet toth index` writes (message ends `index is out of
      date — run gauntlet toth index`).
 
-   All three pass with `no toth/ folder` when the project has none. They
+   - `handoff_log_required` (its params are not read by the check): fail
+     when the change adds a `- [x]` line to `specs/<feature-id>/tasks.md`
+     and that feature's `progress.md` is not among the changed paths.
+     Shipped as `GR-session-handoff`, `soft`.
+
+   The three `toth_*` kinds pass with `no toth/ folder` when the project has none. They
    ship as the built-in rules `GR-toth-freshness`, `GR-toth-references`
    and `GR-toth-index`, all `soft`.
 
    The other guardrail `kind`s documented in `themis/README.md`
    (`task_scope_limit`, `architecture_and_duplication_check_required`,
    `cross_project_change_requires_handoff`, `sensor_exit_code_required`,
-   `handoff_log_required`, `completion_verification_required`) have no
+   `completion_verification_required`) have no
    automated checker yet anywhere in this contract — they stay soft,
    agent-enforced instructions until this engine's `verdict` grows one.
 
@@ -846,10 +852,13 @@ otherwise. A gate is *blocking* only when `strictness == "hard"` and it
 failed — `soft`/`off` gates still report but never fail the run.
 
 Exit `0` if no gate is blocking, `1` otherwise. With `--json`, emit
-`{"results": [{"id", "passed", "strictness", "blocking", "message"}, ...],
-"verdict": "pass"|"fail"}`; without it, emit one `[PASS|BLOCK|WARN]
+`{"results": [{"id", "passed", "strictness", "blocking",
+"evaluated", "message"}, ...],
+"verdict": "pass"|"fail"}`; without it, emit one `[PASS|BLOCK|WARN|GUIDE]
 (strictness) id: message` line per gate followed by a `Verdict: PASS` /
-`Verdict: FAIL — N hard gate(s) blocking.` summary line.
+`Verdict: FAIL — N hard gate(s) blocking.` summary line. `evaluated` is
+`false`, and the line says `GUIDE`, when nothing was checked; `passed` is
+then `true`, meaning only that nothing failed.
 
 ## `themis.toml`
 

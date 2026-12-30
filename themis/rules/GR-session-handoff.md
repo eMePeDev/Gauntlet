@@ -29,8 +29,11 @@ cut short mid-task.
 
 ## Enforcement
 
-Soft instruction only — no automated check runs this yet, and this is
-intentionally **not** tied to commit boundaries — a commit may only land
+The verdict checks one part of this: a change that checks off a task in
+`specs/<feature-id>/tasks.md` must also change that feature's
+`progress.md`, or it prints `WARN` (kind `handoff_log_required`, `soft`).
+The rest is an instruction, and is intentionally **not** tied to commit
+boundaries — a commit may only land
 once at the end of a task, but the handoff record should already reflect
 each chunk implemented before that. Flag it when:
 

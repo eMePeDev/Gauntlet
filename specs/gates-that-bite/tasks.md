@@ -9,7 +9,7 @@ changes, and the scaffold skills that list gates or rule kinds (refreshed
 here with `gauntlet init`). Demonstrations run in throwaway repositories.
 "Suite passes" means the full test suite.
 
-- [ ] **A — Say what was not checked.** (FR16, FR17)
+- [x] **A — Say what was not checked.** (FR16, FR17)
       `passed` may be `None` for a gate or evaluator that checked nothing;
       `GateResult.evaluated`; `[GUIDE]` in the text report and `evaluated`
       in `--json`. Evaluator for `handoff_log_required`. The

@@ -25,6 +25,6 @@ the decision is made from what the code does.
 ## Enforcement
 
 Soft instruction only — no automated check runs this (`gauntlet verdict`
-reports it as `PASS` with "no automated checker"). The checks that
+reports it as `GUIDE` with "no automated checker"). The checks that
 evaluate the maps themselves are separate rules of kinds
 `toth_freshness`, `toth_references` and `toth_index`.

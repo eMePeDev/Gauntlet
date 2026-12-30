@@ -18,9 +18,10 @@ The pre-commit hook (`gauntlet verdict --stage precommit`, judging the
 **staged** changes) or the pre-push hook (`--stage prepush`, judging the
 commits being pushed, i.e. `@{u}...HEAD`, else `HEAD~1..HEAD`) printed
 `Verdict: FAIL`. Each output line reads
-`[PASS|BLOCK|WARN] (<strictness>) <gate-id>: <message>`; only `BLOCK`
-lines stop the commit. `WARN` lines come from soft gates: weigh them,
-don't silence them.
+`[PASS|BLOCK|WARN|GUIDE] (<strictness>) <gate-id>: <message>`; only
+`BLOCK` lines stop the commit. `WARN` lines come from soft gates: weigh
+them, don't silence them. `GUIDE` means nothing was checked: following
+that rule is up to you.
 
 ## Steps
 
@@ -50,7 +51,7 @@ don't silence them.
 ## Rule-pack results (ids starting with `GR-`)
 
 They come from `themis/rules/**/*.yaml`. Read the rule's yaml and its
-paired `.md` to learn its intent. Only seven kinds are checked by code:
+paired `.md` to learn its intent. Only eight kinds are checked by code:
 
 - `commit_message_pattern` — matches `params.pattern` against the subject
   of the **latest existing commit** (`git log -1`), not the one being
@@ -79,7 +80,10 @@ paired `.md` to learn its intent. Only seven kinds are checked by code:
   is now (map again where the flow changed).
 - `toth_index` — run `gauntlet toth index` and commit `toth/README.md`.
 
-Every other kind reports `PASS` with "no automated checker": it is
+- `handoff_log_required` — a task was checked off and that feature's
+  `progress.md` did not change. Write the handoff entry for the task.
+
+Every other kind reports `GUIDE` with "no automated checker": it is
 guidance the agent follows by reading the rule.
 
 ## Relaxing a gate

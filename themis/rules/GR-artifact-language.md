@@ -36,7 +36,7 @@ drifted into English replies for a long stretch; the maintainer asked on
 ## Enforcement
 
 Soft instruction only — no automated check runs this (`gauntlet verdict`
-reports it as `PASS` with "no automated checker"). Flag it when:
+reports it as `GUIDE` with "no automated checker"). Flag it when:
 
 - a lifecycle artifact, commit message or synced issue text is written in
   a language other than English, or

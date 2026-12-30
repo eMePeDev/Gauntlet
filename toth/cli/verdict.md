@@ -7,7 +7,7 @@ covers:
   - "src/gauntlet/gates.py"
   - "src/gauntlet/rules.py"
   - "src/gauntlet/boundaries.py"
-verified_at: 5f6d22bb0f871d67b3d0a4155aebf2bb3ea0a508
+verified_at: f1853d3d9420977fbf253e97913d1a853d40d2fa
 tests:
   - "tests/test_verdict.py"
   - "tests/test_gates.py"
@@ -56,7 +56,10 @@ hook (`--stage precommit`) and by the `pre-push` hook (`--stage prepush`).
 4. Load the rule packs, built-in first, a project file replacing a
    built-in of the same id — `src/gauntlet/rules.py::load_rule_packs`.
 5. Evaluate each rule by its `kind`; a kind with no evaluator passes with
-   "no automated checker" — `src/gauntlet/gates.py::evaluate_rule`.
+   "no automated checker" and is marked as not evaluated —
+   `src/gauntlet/gates.py::evaluate_rule`. A gate or evaluator says so by
+   returning `None` instead of a bool; `src/gauntlet/verdict.py::_result`
+   turns that into `passed: true, evaluated: false`.
 6. Give each result its strictness: `[gates]` in `themis.toml`, else
    `hard` for a gate and `default_strictness` for a rule —
    `src/gauntlet/config.py::GauntletConfig.strictness_for`.
@@ -131,8 +134,10 @@ A failing exit code stops the commit or push that the hook guards.
   `test`. Reproduced on 2026-12-26.
 - **Approval hashes are never read.** Editing an approved spec or plan
   passes every gate.
-- **A guidance-only rule prints `PASS`**: 10 of this project's 17 rules
-  have a `kind` with no evaluator.
+- **`passed: true` in the JSON does not mean checked**: a rule whose
+  `kind` has no evaluator has it too. Read `evaluated`, or the `[GUIDE]`
+  label in the text report. Until `gates-that-bite` such rules printed
+  `PASS`.
 - **The range is empty once everything is pushed**, so `done` run after a
   push judges no change.
 - **State is read from the working tree, not from the commits.** In range

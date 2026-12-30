@@ -22,5 +22,5 @@ measures nothing.
 ## Enforcement
 
 Soft instruction only — no automated check runs this (`gauntlet verdict`
-reports it as `PASS` with "no automated checker"). `gauntlet done` prints
+reports it as `GUIDE` with "no automated checker"). `gauntlet done` prints
 a reminder to write the key points.
