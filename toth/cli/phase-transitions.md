@@ -6,7 +6,7 @@ covers:
   - "src/gauntlet/phases.py"
   - "src/gauntlet/state.py"
   - "src/gauntlet/templates.py"
-verified_at: 323c7de55430476b8da81e648a7f56f22505c742
+verified_at: c555a58e22ba978519e9f01b22f6f2e066438d0c
 tests:
   - "tests/test_specify.py"
   - "tests/test_specify_from_issue.py"
@@ -92,7 +92,7 @@ The normal path:
    `src/gauntlet/phases.py::run_implement`.
 9. `done` refuses, listing the reasons and leaving the state untouched,
    unless the phase is `implement`, `tasks.md` exists with no unchecked
-   box, and the `ci` verdict passes; then it sets `phase` to `done` and
+   box, and the `ci` verdict passes, which runs the project's own checks; then it sets `phase` to `done` and
    `done_at` to now, and saves — `src/gauntlet/phases.py::run_done`,
    `src/gauntlet/phases.py::unchecked_tasks`,
    `src/gauntlet/verdict.py::run_verdict`. Then it records what the

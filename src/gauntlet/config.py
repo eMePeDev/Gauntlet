@@ -35,6 +35,8 @@ class GauntletConfig:
     github_repo: str | None = None
     claude_plugins: list[str] | None = None
     estimate_sizes: dict | None = None  # `[estimate]` as written; `estimates.size_range` checks it
+    checks: dict | None = None  # `[checks]` as written; the `project-checks` gate checks it
+    check_timeout_seconds: object = None  # `[verdict]`; None = the gate's default
 
     @classmethod
     def load(cls, root: Path) -> "GauntletConfig":
@@ -59,6 +61,8 @@ class GauntletConfig:
             github_repo=github.get("repo"),
             claude_plugins=_plugin_list(claude),
             estimate_sizes=data.get("estimate"),
+            checks=data.get("checks"),
+            check_timeout_seconds=data.get("verdict", {}).get("check_timeout_seconds"),
         )
 
     def save(self, root: Path) -> None:
@@ -78,6 +82,10 @@ class GauntletConfig:
             data["claude"] = {"plugins": self.claude_plugins}
         if self.estimate_sizes is not None:
             data["estimate"] = self.estimate_sizes
+        if self.checks is not None:
+            data["checks"] = self.checks
+        if self.check_timeout_seconds is not None:
+            data["verdict"] = {"check_timeout_seconds": self.check_timeout_seconds}
         (root / CONFIG_FILE).write_bytes(tomli_w.dumps(data).encode("utf-8"))
 
     def strictness_for(self, gate_id: str, default: str) -> str:

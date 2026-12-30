@@ -712,7 +712,7 @@ missing.
 
 No feature argument — evaluates the whole project. Runs, in order:
 
-1. **Five built-in hard gates**, always active:
+1. **Six built-in hard gates**, always active:
    - `phase-order`: if source files changed (anything outside `core/`,
      `.git/`, and non-source extensions `.md .toml .lock .json .yaml
      .yml`) but no feature has an approved `tasks` phase, fail.
@@ -728,6 +728,28 @@ No feature argument — evaluates the whole project. Runs, in order:
    - `secret-scan`: fail if any added diff line matches an AWS key
      (`AKIA[0-9A-Z]{16}`), a private-key header, or an
      `api_key`/`secret`/`token`/`password` assignment pattern.
+   - `project-checks`, the last to run: run every command under
+     `[checks]` in `themis.toml` and fail unless all exit 0.
+     - **When:** at `prepush` and `ci`, so also in `gauntlet done`. At
+       `precommit` nothing runs and the line is `GUIDE`, as it is with no
+       command declared; a command is never guessed.
+     - **How:** through the shell, from the project root, in file order,
+       one at a time, with no input. Git's repository variables (`git
+       rev-parse --local-env-vars`) are removed from the environment: a
+       push from a worktree exports `GIT_DIR` to the hook, and a test
+       suite that creates repositories would act on the real one.
+     - **Limit:** `[verdict] check_timeout_seconds` for each command, 600
+       by default; past it the command and everything it started is ended.
+     - **Failure message:** `<n> of <m> check(s) failed:`, then per failed
+       check `<name>: exit code <n>` (or `exceeded the limit of <n>s`, or
+       `could not start: <error>`) and the last 20 lines of its output,
+       indented. All commands run even after one failed.
+     - The commands see the working tree, not the commits being pushed;
+       the message says so when there are uncommitted changes.
+     - A check that runs this project's own verdict at these stages fails
+       instead of looping (`GAUNTLET_CHECKS_ROOT` in its environment).
+     - A malformed `[checks]` or limit fails the gate at every stage,
+       naming the key. No other command reads either.
 2. **Configurable rule packs** — every `*.yaml` file in
    `themis/rules/builtin/` (shipped by `gauntlet init`) and directly under
    `themis/rules/` (project-authored; not recursive into other
@@ -847,7 +869,7 @@ No feature argument — evaluates the whole project. Runs, in order:
 diff the range being published (falling back through `@{u}...HEAD` →
 `HEAD~1..HEAD` → the full tree). Each gate/rule's `strictness` comes from
 `themis.toml`'s `[gates]` table (keyed by gate/rule id), defaulting to
-`hard` for the five built-ins and to each rule's own `default_strictness`
+`hard` for the built-in gates and to each rule's own `default_strictness`
 otherwise. A gate is *blocking* only when `strictness == "hard"` and it
 failed — `soft`/`off` gates still report but never fail the run.
 
@@ -872,6 +894,12 @@ require_approval = ["specify", "refined", "planned", "tasks"]
 
 [gates]
 # gate-or-rule-id = "hard" | "soft" | "off"
+
+[checks]                   # optional; the project's own checks, name = command line
+tests = "pytest -q"        # run on push and `gauntlet done`; see `project-checks`
+
+[verdict]                  # optional
+check_timeout_seconds = 600   # limit for each command under [checks]
 
 [assistants]
 enabled = ["claude-code"]

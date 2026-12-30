@@ -18,7 +18,7 @@ from gauntlet.templates import (
     render_tasks,
     write_artifact,
 )
-from gauntlet.verdict import format_human, run_verdict, verdict_passed
+from gauntlet.verdict import format_result, run_verdict, verdict_passed
 
 
 def run_specify(root: Path, feature_id: str, description: str) -> Path:
@@ -112,8 +112,11 @@ def run_done(root: Path, feature_id: str) -> list[str]:
         ]
     results = run_verdict(root, "ci")
     if not verdict_passed(results):
-        blocking = [line for line in format_human(results).splitlines() if line.startswith("[BLOCK]")]
-        return ["`gauntlet verdict --stage ci` does not pass:"] + [f"  {line}" for line in blocking]
+        # Whole results, not lines: a message can span several (a failed check's output).
+        blocking = [format_result(result) for result in results if result.blocking]
+        return ["`gauntlet verdict --stage ci` does not pass:"] + [
+            f"  {line}" for text in blocking for line in text.splitlines()
+        ]
     feature.phase = "done"
     feature.done_at = utc_now()
     state.save()

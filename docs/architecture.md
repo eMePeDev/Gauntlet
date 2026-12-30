@@ -17,7 +17,7 @@ use it, and the CLI is the only place that wires commands together.
 
 | Layer | Paths | May depend on |
 |---|---|---|
-| base | `src/gauntlet/__init__.py`, `state.py`, `config.py`, `rules.py`, `templates.py`, `layout.py`, `github.py`, `boundaries.py`, `toth.py`, `estimates.py` (all under `src/gauntlet/`) | base |
+| base | `src/gauntlet/__init__.py`, `state.py`, `config.py`, `rules.py`, `templates.py`, `layout.py`, `github.py`, `boundaries.py`, `toth.py`, `estimates.py`, `checks.py` (all under `src/gauntlet/`) | base |
 | command | `src/gauntlet/` `phases.py`, `verdict.py`, `gates.py`, `issues.py`, `scaffolding.py`, `plugins.py`, `flows.py`, `estimating.py` | command, base |
 | cli | `src/gauntlet/cli.py` | command, base |
 
@@ -49,6 +49,9 @@ line a commit adds.
   logic: `issues.py`.
 - Verdict gates and rule-kind evaluators: `gates.py`; their orchestration
   and output: `verdict.py`.
+- Running one of the project's own checks (process, time limit,
+  environment): `checks.py`; which checks run and when: the
+  `project-checks` gate in `gates.py`.
 - Files shipped to adopting projects: `src/gauntlet/scaffold/`
   (`user/` created once, `managed/` refreshed), never generated in code.
 - Before adding a helper, search for an existing one: `gates._run_git`

@@ -18,6 +18,7 @@ params:
       - "src/gauntlet/boundaries.py"
       - "src/gauntlet/toth.py"
       - "src/gauntlet/estimates.py"
+      - "src/gauntlet/checks.py"
     command:
       - "src/gauntlet/phases.py"
       - "src/gauntlet/verdict.py"

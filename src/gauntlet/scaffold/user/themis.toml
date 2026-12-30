@@ -8,6 +8,14 @@ require_approval = ["specify", "refined", "planned", "tasks"]
 [gates]
 # gate-or-rule-id = "hard" | "soft" | "off"
 
+[checks]
+# The project's own checks, by name. `gauntlet verdict` runs them from the
+# project root on push and on `gauntlet done`; a non-zero exit blocks.
+# tests = "pytest -q"
+
+[verdict]
+check_timeout_seconds = 600   # limit for each check
+
 [assistants]
 enabled = ["claude-code"]
 

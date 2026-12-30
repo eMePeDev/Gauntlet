@@ -22,6 +22,7 @@ def test_run_verdict_all_pass_on_clean_repo(tmp_path: Path) -> None:
         "task-diff-sync",
         "constitution-compliance",
         "secret-scan",
+        "project-checks",
     }
     assert "Verdict: PASS" in format_human(results)
     assert '"verdict": "pass"' in format_json(results)

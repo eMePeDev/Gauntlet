@@ -15,6 +15,8 @@ from pathlib import Path
 from gauntlet import boundaries
 from gauntlet.boundaries import AddedLine
 from gauntlet import toth
+from gauntlet.checks import CheckResult, run_check, running_roots
+from gauntlet.config import CONFIG_FILE, GauntletConfig
 from gauntlet.layout import CORE_DIR, SPECS_DIR, TOTH_DIR
 from gauntlet.rules import RuleDefinition
 from gauntlet.state import ProjectState
@@ -200,6 +202,49 @@ def gate_secret_scan(root: Path, state: ProjectState, mode: str) -> tuple[bool, 
         if any(pattern.search(line) for pattern in _SECRET_PATTERNS):
             return False, "A likely credential pattern was found in the diff."
     return True, "no likely credentials found"
+
+
+DEFAULT_CHECK_TIMEOUT_SECONDS = 600
+
+
+def _checks_problem(config: GauntletConfig) -> str | None:
+    """What is wrong with `[checks]` or its time limit, naming the key."""
+    if config.checks is not None and not isinstance(config.checks, dict):
+        return "checks must be a table of name = command"
+    for name, command in (config.checks or {}).items():
+        if not isinstance(command, str) or not command.strip():
+            return f"[checks] {name} must be a non-empty command line"
+    limit = config.check_timeout_seconds
+    if limit is not None and (isinstance(limit, bool) or not isinstance(limit, (int, float)) or limit <= 0):
+        return "[verdict] check_timeout_seconds must be a number above 0"
+    return None
+
+
+def _describe_check(result: CheckResult) -> str:
+    lines = [f"{result.name}: {result.problem}", *(f"    {line}" for line in result.output.splitlines())]
+    return "\n".join(lines)
+
+
+def gate_project_checks(root: Path, state: ProjectState, mode: str) -> tuple[bool | None, str]:
+    config = GauntletConfig.load(root)
+    problem = _checks_problem(config)
+    if problem:
+        return False, f"{CONFIG_FILE}: {problem}"
+    if not config.checks:
+        return None, f"no checks declared under [checks] in {CONFIG_FILE}"
+    names = ", ".join(config.checks)
+    if mode == "staged":
+        return None, f"not run at this stage; push and `gauntlet done` run: {names}"
+    if str(root.resolve()) in running_roots():
+        return False, "a check runs this project's own verdict, which would run the checks again"
+    timeout = config.check_timeout_seconds or DEFAULT_CHECK_TIMEOUT_SECONDS
+    results = [run_check(name, command, root, timeout) for name, command in config.checks.items()]
+    dirty = bool(_run_git(root, ["status", "--porcelain"]))
+    note = " (including uncommitted changes in the working tree)" if dirty else ""
+    failed = [result for result in results if not result.passed]
+    if failed:
+        return False, f"{len(failed)} of {len(results)} check(s) failed{note}:\n" + "\n".join(map(_describe_check, failed))
+    return True, f"passed: {names}{note}"
 
 
 def _evaluate_commit_message_pattern(root: Path, rule: RuleDefinition, mode: str) -> tuple[bool, str]:

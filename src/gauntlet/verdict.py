@@ -15,6 +15,7 @@ from gauntlet.gates import (
     gate_clarifications_resolved,
     gate_constitution_compliance,
     gate_phase_order,
+    gate_project_checks,
     gate_secret_scan,
     gate_task_diff_sync,
 )
@@ -27,6 +28,7 @@ _BUILTIN_GATES = {
     "task-diff-sync": gate_task_diff_sync,
     "constitution-compliance": gate_constitution_compliance,
     "secret-scan": gate_secret_scan,
+    "project-checks": gate_project_checks,  # last: the slowest
 }
 
 _STAGE_MODE = {"precommit": "staged", "prepush": "range", "ci": "range"}
@@ -72,14 +74,16 @@ def verdict_passed(results: list[GateResult]) -> bool:
     return not any(result.blocking for result in results)
 
 
+def format_result(result: GateResult) -> str:
+    if not result.evaluated:
+        status = "GUIDE"
+    else:
+        status = "PASS" if result.passed else ("BLOCK" if result.blocking else "WARN")
+    return f"[{status}] ({result.strictness}) {result.id}: {result.message}"
+
+
 def format_human(results: list[GateResult]) -> str:
-    lines = []
-    for result in results:
-        if not result.evaluated:
-            status = "GUIDE"
-        else:
-            status = "PASS" if result.passed else ("BLOCK" if result.blocking else "WARN")
-        lines.append(f"[{status}] ({result.strictness}) {result.id}: {result.message}")
+    lines = [format_result(result) for result in results]
     blocking_count = sum(1 for r in results if r.blocking)
     if blocking_count:
         lines.append(f"Verdict: FAIL — {blocking_count} hard gate(s) blocking.")

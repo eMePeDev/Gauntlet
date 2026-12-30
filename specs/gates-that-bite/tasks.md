@@ -22,7 +22,7 @@ here with `gauntlet init`). Demonstrations run in throwaway repositories.
       and passes with it, and that another feature's `progress.md` does
       not count. On this repository the verdict prints `[GUIDE]` for
       exactly 9 rules. Suite passes.
-- [ ] **B — Run the project's checks.** (FR1–FR6)
+- [x] **B — Run the project's checks.** (FR1–FR6)
       New base module `src/gauntlet/checks.py`, added to
       `docs/architecture.md` and `GR-import-layers`. `[checks]` and
       `[verdict] check_timeout_seconds` in `config.py`. Gate

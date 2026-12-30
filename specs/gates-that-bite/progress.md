@@ -3,6 +3,43 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `gates-that-bite`; newest entry first.
 
+## 2026-12-30 — task B done
+
+**Done**
+- New base module `checks.py` and the `project-checks` gate: commands
+  under `[checks]` run on push and `done`, and block on their exit code.
+- `[verdict] check_timeout_seconds`, default 600.
+- `docs/architecture.md` and `GR-import-layers` list the new module.
+
+**DoD shown**
+- Full suite: 450 tests in 35 files. A first run failed two of the new
+  tests for reasons in the tests themselves; that file was fixed and run
+  again.
+- In a temporary repository with a bare remote, a real `git push` was
+  refused with a failing test and accepted once fixed, also from a git
+  worktree, with a test that itself creates a repository.
+
+**Effect on task A, checked**
+- A failed check's message has several lines. `run_done` picked output
+  lines starting with `[BLOCK]` and would have dropped the test output; it
+  now reads whole results.
+- `None` from task A is what "no checks declared" and "not run at
+  `precommit`" return.
+
+**Broken, skipped or pending**
+- Deviation from the plan: a malformed `[checks]` fails the gate naming
+  the key, instead of raising while the configuration loads, which would
+  have broken phase commands that never use it.
+- Setting `project-checks` to `off` still runs the commands, like every
+  `off` gate; it only stops them from blocking.
+- The Windows path (`taskkill`) is written but was not run.
+
+**Current state**
+- Tasks C–F are open. This repository declares no check yet (task F).
+
+**Next**
+- Task C: `phase-order` by commit.
+
 ## 2026-12-30 — task A done
 
 **Done**
