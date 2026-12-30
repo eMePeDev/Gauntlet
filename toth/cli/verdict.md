@@ -8,11 +8,12 @@ covers:
   - "src/gauntlet/rules.py"
   - "src/gauntlet/checks.py"
   - "src/gauntlet/boundaries.py"
-verified_at: c555a58e22ba978519e9f01b22f6f2e066438d0c
+verified_at: d916e42fc4d6cacac0d5f91bd313ac8f17bb9fe2
 tests:
   - "tests/test_verdict.py"
   - "tests/test_gates.py"
   - "tests/test_checks.py"
+  - "tests/test_phase_order_range.py"
   - "tests/test_not_evaluated.py"
   - "tests/test_rules.py"
   - "tests/test_toth_rules.py"
@@ -45,8 +46,12 @@ hook (`--stage precommit`) and by the `pre-push` hook (`--stage prepush`).
    `src/gauntlet/state.py::ProjectState.load`,
    `src/gauntlet/config.py::GauntletConfig.load`.
 3. Run the six gates in order, each returning passed and a message:
-   - `src/gauntlet/gates.py::gate_phase_order`: with source changed,
-     passes if **any** feature in the state has `tasks` approved;
+   - `src/gauntlet/gates.py::gate_phase_order`: with source staged, some
+     feature must be in phase `implement` with `tasks` approved. In range
+     mode each source commit is judged by the state file as of that
+     commit or its parent —
+     `src/gauntlet/gates.py::_published_commits`,
+     `src/gauntlet/gates.py::_commit_covered`;
    - `src/gauntlet/gates.py::gate_clarifications_resolved`: scans every
      `specs/**/*.md`, not only changed ones;
    - `src/gauntlet/gates.py::gate_task_diff_sync`: with source changed,
@@ -77,8 +82,9 @@ hook (`--stage precommit`) and by the `pre-push` hook (`--stage prepush`).
 
 The changed paths and lines come from
 `src/gauntlet/gates.py::changed_files`, `src/gauntlet/gates.py::diff_text`
-and `src/gauntlet/gates.py::added_lines`. In range mode each tries
-`@{u}...HEAD`, then `HEAD~1..HEAD`, then the whole tree.
+and `src/gauntlet/gates.py::added_lines`. In range mode they share one
+range, `src/gauntlet/gates.py::_range`: `@{u}...HEAD`, then
+`HEAD~1..HEAD`, then the whole tree.
 
 ## Diagram
 
@@ -109,7 +115,7 @@ sequenceDiagram
 
 | Reads / writes | What | Where |
 |---|---|---|
-| reads | feature phases and approvals | `core/state.json` |
+| reads | feature phases and approvals | `core/state.json`, in the working tree and, for `phase-order`, in each pushed commit |
 | reads | strictness overrides, `[gates]`; commands, `[checks]`; `[verdict]` | `themis.toml` |
 | reads | rule packs | `themis/rules/builtin/*.yaml`, `themis/rules/*.yaml` |
 | reads | `requires_tests` | `core/memory/constitution.md` |
@@ -134,10 +140,14 @@ A failing exit code stops the commit or push that the hook guards.
 
 ## Pitfalls
 
-- **`phase-order` stays open after the first feature.** An approval is
-  never removed by `done`, so once one feature has had its tasks approved
-  the gate passes for every later change. Reproduced on 2026-12-26 with
-  every feature in phase `done`.
+- **A feature left in `implement` keeps `phase-order` open** for any
+  source change: the gate cannot tell which feature a change belongs to.
+  Finish features with `gauntlet done`. (Until `gates-that-bite`, any past
+  approval kept it open.)
+- **Merge commits are not judged** by `phase-order`, so source changed
+  only while resolving a conflict is not seen.
+- **With no upstream, only the last commit is judged**, however many the
+  first push of a branch carries.
 - **The checks see the working tree, not the pushed commits**, so an
   uncommitted fix can make a push pass. The message says when the tree is
   dirty.
@@ -157,9 +167,8 @@ A failing exit code stops the commit or push that the hook guards.
   `PASS`.
 - **The range is empty once everything is pushed**, so `done` run after a
   push judges no change.
-- **State is read from the working tree, not from the commits.** In range
-  mode, a push of a feature already marked `done` is judged with its
-  final phase, not the one it had when each commit was made.
+- **Only `phase-order` reads the state of each commit.** The other gates
+  read `core/state.json` from the working tree, also in range mode.
 - `commit_message_pattern` reads the latest existing commit, so at
   `precommit` it judges the previous commit's message, not the new one.
 - The marker scan of `clarifications-resolved` is literal, so quoting the

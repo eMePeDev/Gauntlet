@@ -19,7 +19,7 @@ from gauntlet.checks import CheckResult, run_check, running_roots
 from gauntlet.config import CONFIG_FILE, GauntletConfig
 from gauntlet.layout import CORE_DIR, SPECS_DIR, TOTH_DIR
 from gauntlet.rules import RuleDefinition
-from gauntlet.state import ProjectState
+from gauntlet.state import STATE_FILE, ProjectState
 from gauntlet.templates import CLARIFY_MARKER
 
 _EXCLUDED_EXTENSIONS = {".md", ".toml", ".lock", ".json", ".yaml", ".yml"}
@@ -42,27 +42,39 @@ def _run_git(root: Path, args: list[str], *, env: dict | None = None, timeout: f
     return result.stdout if result.returncode == 0 else None
 
 
+def _range(root: Path) -> str | None:
+    """The range being published, or None when there is only the whole tree to look at."""
+    for range_spec in _RANGE_CANDIDATES:
+        if _run_git(root, ["diff", "--name-only", range_spec]) is not None:
+            return range_spec
+    return None
+
+
 def changed_files(root: Path, mode: str) -> list[str]:
     if mode == "staged":
-        output = _run_git(root, ["diff", "--cached", "--name-only"]) or ""
-        return [line for line in output.splitlines() if line]
-    for range_spec in _RANGE_CANDIDATES:
-        output = _run_git(root, ["diff", "--name-only", range_spec])
-        if output is not None:
-            return [line for line in output.splitlines() if line]
-    output = _run_git(root, ["ls-files"]) or ""
-    return [line for line in output.splitlines() if line]
+        args = ["diff", "--cached", "--name-only"]
+    else:
+        range_spec = _range(root)
+        args = ["diff", "--name-only", range_spec] if range_spec else ["ls-files"]
+    return [line for line in (_run_git(root, args) or "").splitlines() if line]
+
+
+def _published_commits(root: Path) -> list[str]:
+    """The non-merge commits of the range, newest first; the only commit when there is no range."""
+    range_spec = _range(root)
+    if range_spec is None:
+        return (_run_git(root, ["rev-list", "--max-count=1", "HEAD"]) or "").split()
+    # `...` in a diff means "since the merge base"; for commits that is `..`.
+    return (_run_git(root, ["rev-list", "--no-merges", range_spec.replace("...", "..")]) or "").split()
 
 
 def _diff(root: Path, mode: str, options: list[str]) -> str:
     diff = ["-c", "core.quotePath=false", "diff"]
     if mode == "staged":
         return _run_git(root, [*diff, "--cached", *options]) or ""
-    for range_spec in _RANGE_CANDIDATES:
-        output = _run_git(root, [*diff, *options, range_spec])
-        if output is not None:
-            return output
-    return _run_git(root, [*diff, *options, _EMPTY_TREE, "HEAD"]) or ""
+    range_spec = _range(root)
+    target = [range_spec] if range_spec else [_EMPTY_TREE, "HEAD"]
+    return _run_git(root, [*diff, *options, *target]) or ""
 
 
 def diff_text(root: Path, mode: str) -> str:
@@ -119,18 +131,70 @@ def is_source_file(path: str) -> bool:
     return p.suffix not in _EXCLUDED_EXTENSIONS
 
 
+_START_A_FEATURE = (
+    "run `gauntlet specify <feature-id>` and complete the phases through "
+    "`gauntlet approve <feature-id>` first."
+)
+
+
+def _active_features(state: ProjectState) -> set[str]:
+    return {
+        fid for fid, feature in state.features.items() if feature.phase == "implement" and state.is_approved(fid, "tasks")
+    }
+
+
+def _state_at(root: Path, revision: str) -> ProjectState | None:
+    """`core/state.json` as of `revision`: None when it did not exist, no features when unreadable."""
+    text = _run_git(root, ["show", f"{revision}:./{CORE_DIR}/{STATE_FILE}"])
+    if text is None:
+        return None
+    try:
+        return ProjectState.parse(root, text)
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return ProjectState(root=root)
+
+
+def _commit_covered(root: Path, sha: str) -> bool:
+    """Whether a feature was being implemented when `sha` was made.
+
+    Its own state or its parent's may say so; a feature that reached `done`
+    in this very commit counts too (a whole feature squashed into one).
+    """
+    here, before = _state_at(root, sha), _state_at(root, f"{sha}^")
+    if here is None and before is None:
+        return True  # older than the project's use of Gauntlet
+    here, before = here or ProjectState(root=root), before or ProjectState(root=root)
+    if _active_features(here) or _active_features(before):
+        return True
+    finished = {fid for fid, f in here.features.items() if f.phase == "done" and here.is_approved(fid, "tasks")}
+    return any(fid not in before.features or before.features[fid].phase != "done" for fid in finished)
+
+
 def gate_phase_order(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
-    files = changed_files(root, mode)
-    if not any(is_source_file(f) for f in files):
+    if mode == "staged":
+        if not any(is_source_file(f) for f in changed_files(root, mode)):
+            return True, "no source changes to check"
+        active = _active_features(state)
+        if active:
+            return True, f"in the implement phase: {', '.join(sorted(active))}"
+        return False, f"Source changed but no feature is in the implement phase — {_START_A_FEATURE}"
+
+    judged, uncovered = 0, []
+    for sha in _published_commits(root):
+        files = _run_git(root, ["-c", "core.quotePath=false", "diff-tree", "--root", "--no-commit-id", "--name-only", "-r", sha])
+        if not any(is_source_file(f) for f in (files or "").splitlines()):
+            continue
+        judged += 1
+        if not _commit_covered(root, sha):
+            uncovered.append((_run_git(root, ["log", "-1", "--format=%h %s", sha]) or sha).strip())
+    if uncovered:
+        return False, (
+            f"{len(uncovered)} commit(s) changed source while no feature was in the implement phase: "
+            f"{'; '.join(uncovered)} — {_START_A_FEATURE}"
+        )
+    if not judged:
         return True, "no source changes to check"
-    if any(state.is_approved(fid, "tasks") for fid in state.features):
-        return True, "an approved feature covers this change"
-    return (
-        False,
-        "Source changed but no feature has an approved 'tasks' phase — run "
-        "`gauntlet specify <feature-id>` and complete the phases through "
-        "`gauntlet approve <feature-id>` first.",
-    )
+    return True, f"a feature was in the implement phase for each of {judged} source commit(s)"
 
 
 def gate_clarifications_resolved(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:

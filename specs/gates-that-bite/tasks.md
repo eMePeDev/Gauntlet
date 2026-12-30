@@ -38,7 +38,7 @@ here with `gauntlet init`). Demonstrations run in throwaway repositories.
       saves unchanged. In a temporary repository with a bare remote, a real
       `git push` is refused while a test fails and accepted once it is
       fixed, also from a git worktree. Suite passes.
-- [ ] **C — Require an active feature.** (FR7–FR10)
+- [x] **C — Require an active feature.** (FR7–FR10)
       One shared range helper in `gates.py`; `phase-order` judges the
       staged change against the current state, and a range commit by
       commit.

@@ -3,6 +3,39 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `gates-that-bite`; newest entry first.
 
+## 2026-12-30 — task C done
+
+**Done**
+- `phase-order` needs a feature in `implement` with `tasks` approved. On
+  push, each non-merge commit that changes source is judged by the state
+  file of that commit or its parent.
+- One range helper for `changed_files`, `_diff` and the new commit list.
+- `ProjectState.parse`, so an older version of the state can be read.
+
+**DoD shown**
+- Full suite: 462 tests in 36 files.
+- The reproduction of 2026-12-26, in a throwaway clone with every feature
+  `done`, now prints `[BLOCK] phase-order` and `Verdict: FAIL`.
+- `gauntlet verdict --stage prepush` here judges the unpushed commits of
+  this feature and passes.
+
+**Effect on tasks A and B, checked**
+- `gauntlet done` runs the verdict while the feature is still in
+  `implement`, and the push afterwards judges each commit by its own
+  state, so finishing and then pushing passes (tested).
+- The project checks still run last and only in range mode.
+
+**Broken, skipped or pending**
+- `engine`, `init` and `issue-sync` still keep the gate open here until
+  they are closed (task F).
+- A merge commit's own conflict resolution is not judged.
+
+**Current state**
+- Tasks D–F are open.
+
+**Next**
+- Task D: approved documents.
+
 ## 2026-12-30 — task B done
 
 **Done**

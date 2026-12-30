@@ -114,7 +114,12 @@ class ProjectState:
         path = root / CORE_DIR / STATE_FILE
         if not path.exists():
             return cls(root=root)
-        data = json.loads(path.read_text(encoding="utf-8"))
+        return cls.parse(root, path.read_text(encoding="utf-8"))
+
+    @classmethod
+    def parse(cls, root: Path, text: str) -> "ProjectState":
+        """The state written in `text`, which may be an older version of the file."""
+        data = json.loads(text)
         charter = ArtifactState.from_dict(data["charter"]) if data.get("charter") else None
         features = {
             fid: FeatureState.from_dict(fid, fdata) for fid, fdata in data.get("features", {}).items()

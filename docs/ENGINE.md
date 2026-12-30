@@ -715,7 +715,19 @@ No feature argument — evaluates the whole project. Runs, in order:
 1. **Six built-in hard gates**, always active:
    - `phase-order`: if source files changed (anything outside `core/`,
      `.git/`, and non-source extensions `.md .toml .lock .json .yaml
-     .yml`) but no feature has an approved `tasks` phase, fail.
+     .yml`), a feature must have been in the `implement` phase, with its
+     `tasks` approved, when the change was made. An approval on a feature
+     that is `done` does not count.
+     - At `precommit`: judged against `core/state.json` in the working
+       tree.
+     - At `prepush`/`ci`: each non-merge commit of the range that changes
+       source is judged on its own, with the state file as it was in that
+       commit or in its first parent, so a feature may be finished before
+       it is pushed. A commit in which a feature reaches `done` counts
+       too (a whole feature squashed into one). A commit made before the
+       state file existed is not judged; an unreadable one covers
+       nothing. The message lists each offending commit as `<short sha>
+       <subject>`.
    - `clarifications-resolved`: fail if any `.md` under `specs/` still
      contains `[NEEDS CLARIFICATION`.
    - `task-diff-sync`: for every feature currently in the `implement`
