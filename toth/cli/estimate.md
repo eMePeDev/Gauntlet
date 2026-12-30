@@ -5,7 +5,7 @@ covers:
   - "src/gauntlet/cli.py"
   - "src/gauntlet/estimating.py"
   - "src/gauntlet/estimates.py"
-verified_at: 323c7de55430476b8da81e648a7f56f22505c742
+verified_at: 9dc419ac835bda3710070b1d1c3ec139a2e98477
 tests:
   - "tests/test_estimates.py"
   - "tests/test_estimating.py"

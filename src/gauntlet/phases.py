@@ -9,7 +9,7 @@ from pathlib import Path
 from gauntlet.gates import _run_git
 from gauntlet.github import IssueRef
 from gauntlet.layout import SPECS_DIR
-from gauntlet.state import ProjectState, utc_now
+from gauntlet.state import DOCUMENT_OF_PHASE, PHASE_OF_NAME, ProjectState, utc_now
 from gauntlet.templates import (
     CLARIFY_MARKER,
     render_plan,
@@ -53,6 +53,39 @@ def run_refine(root: Path, feature_id: str) -> tuple[list[str], Path]:
     remaining = [line.strip() for line in content.splitlines() if CLARIFY_MARKER in line]
     ProjectState.load(root).record_artifact(feature_id, "refined", content)
     return remaining, path
+
+
+class ApprovalError(ValueError):
+    """A document that cannot be approved; nothing was recorded."""
+
+
+def _document(root: Path, feature_id: str, phase: str) -> str:
+    path = root / SPECS_DIR / feature_id / DOCUMENT_OF_PHASE[phase]
+    if not path.exists():
+        raise ApprovalError(f"{path.relative_to(root)} does not exist, so it cannot be approved.")
+    return path.read_text(encoding="utf-8")
+
+
+def run_approve(root: Path, feature_id: str, phase: str) -> None:
+    """Approve the phase's document as it is on disk. Loads and saves the state itself."""
+    document = _document(root, feature_id, phase)
+    ProjectState.load(root).approve(feature_id, phase, document)
+
+
+def run_reapprove(root: Path, feature_id: str, name: str) -> Path:
+    """Approve the current text of an already approved document; the phase stays and nothing is generated."""
+    phase = PHASE_OF_NAME.get(name)
+    if phase is None:
+        raise ApprovalError(f"Unknown document '{name}' — use one of: {', '.join(PHASE_OF_NAME)}.")
+    state = ProjectState.load(root)
+    if not state.is_approved(feature_id, phase):
+        raise ApprovalError(f"The {name} of '{feature_id}' was never approved, so there is nothing to approve again.")
+    document = _document(root, feature_id, phase)
+    path = Path(SPECS_DIR) / feature_id / DOCUMENT_OF_PHASE[phase]
+    if CLARIFY_MARKER in document:
+        raise ApprovalError(f"{path} still has unresolved clarification markers.")
+    state.approve(feature_id, phase, document)
+    return path
 
 
 def run_plan(root: Path, feature_id: str) -> Path:

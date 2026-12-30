@@ -30,10 +30,13 @@ from gauntlet.github import GhClient, GhError, GithubConfigError, default_repo, 
 from gauntlet.layout import SPECS_DIR
 from gauntlet.issues import block_content, reconcile, render_block
 from gauntlet.phases import (
+    ApprovalError,
     check_repo_up_to_date,
+    run_approve,
     run_done,
     run_implement,
     run_plan,
+    run_reapprove,
     run_refine,
     run_specify,
     run_specify_from_issue,
@@ -232,6 +235,13 @@ def refine(
     _sync_quietly(_root(path), feature_id)
 
 
+def _approve(root: Path, feature_id: str, phase: str) -> None:
+    try:
+        run_approve(root, feature_id, phase)
+    except ApprovalError as exc:
+        _fail(str(exc))
+
+
 @app.command()
 def refined(
     feature_id: str = typer.Argument(...),
@@ -247,8 +257,7 @@ def refined(
         for line in remaining:
             typer.echo(f"  {line}")
         raise typer.Exit(code=1)
-    state = ProjectState.load(root)
-    state.approve(feature_id, "refined")
+    _approve(root, feature_id, "refined")
     out = run_plan(root, feature_id)
     typer.echo(f"Approved 'refined'. Wrote {out}")
     _sync_quietly(root, feature_id)
@@ -284,7 +293,7 @@ def planned(
     if "planned" not in feature.artifacts:
         typer.echo(f"No plan recorded for '{feature_id}' — run `gauntlet plan {feature_id}` first.")
         raise typer.Exit(code=1)
-    state.approve(feature_id, "planned")
+    _approve(root, feature_id, "planned")
     out = run_tasks(root, feature_id)
     typer.echo(f"Approved 'planned'. Wrote {out}")
     _sync_quietly(root, feature_id)
@@ -320,9 +329,25 @@ def approve(
     if "tasks" not in feature.artifacts:
         typer.echo(f"No tasks recorded for '{feature_id}' — run `gauntlet tasks {feature_id}` first.")
         raise typer.Exit(code=1)
-    state.approve(feature_id, "tasks")
+    _approve(root, feature_id, "tasks")
     run_implement(root, feature_id)
     typer.echo(f"Approved 'tasks'. '{feature_id}' is now in the implement phase.")
+    _sync_quietly(root, feature_id)
+
+
+@app.command()
+def reapprove(
+    feature_id: str = typer.Argument(...),
+    document: str = typer.Argument(..., help="spec, plan or tasks."),
+    path: str = _PATH_OPTION,
+) -> None:
+    """Approve a changed document again; the feature stays in its phase."""
+    root = _root(path)
+    try:
+        approved = run_reapprove(root, feature_id, document)
+    except ApprovalError as exc:
+        _fail(str(exc))
+    typer.echo(f"Approved the current text of {approved}.")
     _sync_quietly(root, feature_id)
 
 

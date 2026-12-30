@@ -18,6 +18,7 @@ def test_run_verdict_all_pass_on_clean_repo(tmp_path: Path) -> None:
     ids = {r.id for r in results}
     assert ids == {
         "phase-order",
+        "approved-documents",
         "clarifications-resolved",
         "task-diff-sync",
         "constitution-compliance",

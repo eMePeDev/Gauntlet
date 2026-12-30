@@ -6,7 +6,7 @@ covers:
   - "src/gauntlet/phases.py"
   - "src/gauntlet/state.py"
   - "src/gauntlet/templates.py"
-verified_at: d916e42fc4d6cacac0d5f91bd313ac8f17bb9fe2
+verified_at: 9dc419ac835bda3710070b1d1c3ec139a2e98477
 tests:
   - "tests/test_specify.py"
   - "tests/test_specify_from_issue.py"
@@ -16,6 +16,7 @@ tests:
   - "tests/test_repo_sync.py"
   - "tests/test_done.py"
   - "tests/test_timestamps.py"
+  - "tests/test_approved_documents.py"
 ---
 # Flow: Phase transitions, specify to done
 
@@ -33,7 +34,8 @@ The phase commands of `gauntlet`: `src/gauntlet/cli.py::specify`,
 `src/gauntlet/cli.py::refine`, `src/gauntlet/cli.py::refined`,
 `src/gauntlet/cli.py::plan`, `src/gauntlet/cli.py::planned`,
 `src/gauntlet/cli.py::tasks`, `src/gauntlet/cli.py::approve`,
-`src/gauntlet/cli.py::implement` and `src/gauntlet/cli.py::done`.
+`src/gauntlet/cli.py::implement` and `src/gauntlet/cli.py::done`; and
+`src/gauntlet/cli.py::reapprove`, which changes no phase.
 
 ## Steps
 
@@ -49,9 +51,15 @@ Shared by the commands below:
   `phase` to it, clears `done_at` and saves; a feature new to the state
   also gets `started_at`
   — `src/gauntlet/state.py::ProjectState.record_artifact`.
-- Approving flips `approved` on the recorded entry, sets its
-  `approved_at` and saves; it changes neither the hash nor the phase —
-  `src/gauntlet/state.py::ProjectState.approve`.
+- Approving reads the document from disk, flips `approved` on the
+  recorded entry, sets its `approved_at` and `approved_hash` and saves;
+  it changes neither `hash` nor the phase, and a missing document is
+  refused — `src/gauntlet/phases.py::run_approve`,
+  `src/gauntlet/state.py::ProjectState.approve`,
+  `src/gauntlet/state.py::approval_hash`.
+- `reapprove` does the same for a document already approved, at any
+  phase: it renews `approved_hash` and sets `reapproved_at`, leaving
+  `approved_at` — `src/gauntlet/phases.py::run_reapprove`.
 - Every command that succeeds ends in the
   [issue sync](issue-sync.md) — `src/gauntlet/cli.py::_sync_quietly`.
 
@@ -155,7 +163,7 @@ after `refined` succeeds it reads `planned`, with `planned` unapproved.
 | Reads / writes | What | Where |
 |---|---|---|
 | reads and writes | the feature's `phase`, `started_at`, `done_at` | `core/state.json` |
-| reads and writes | per artifact (`specify`, `refined`, `planned`, `tasks`): `hash`, `approved`, `generated_at`, `approved_at` | `core/state.json` |
+| reads and writes | per artifact (`specify`, `refined`, `planned`, `tasks`): `hash`, `approved`, `generated_at`, `approved_at`, `approved_hash`, `reapproved_at` | `core/state.json` |
 | writes | `issue`, on `specify --from-issue` (and in the issue sync) | `core/state.json` |
 | writes | `spec.md`, `plan.md`, `tasks.md` skeletons | `specs/<feature-id>/` |
 | reads | `spec.md` (`refine`, `refined`), `tasks.md` (`done`) | `specs/<feature-id>/` |
@@ -181,6 +189,9 @@ times are only in the git history of `core/state.json`.
   `approved: false`, also when it replaces an approved one.
 - `implement` and `done` have no artifact entry.
 - A refused `done` leaves `core/state.json` byte-identical.
+- `approved_at` is the first approval of a recorded document: the
+  [time estimate](estimate.md) measures phases with it, so `reapprove`
+  must not move it.
 - `plan`, `tasks` and `implement` run only when the previous document is
   approved.
 - `started_at` is set once, when the feature enters the state; only a
@@ -199,9 +210,9 @@ times are only in the git history of `core/state.json`.
 - **`done` can be left.** `implement` checks only that `tasks` is
   approved, so it reopens a `done` feature. This is intended (decided in
   `specs/estimates/spec.md`) and clears `done_at`.
-- **Hashes of `planned` and `tasks` are of the skeleton**, taken when it
-  was generated; approving does not refresh them, so they do not match
-  the document that was approved. `refined` hashes the real spec.
+- **`hash` of `planned` and `tasks` is of the skeleton**, taken when it
+  was generated. The approved text is `approved_hash`, which an approval
+  older than that field does not have.
 - **`planned` and `approve` do not look at the document**: a plan or task
   list still full of clarification markers is approved. The
   `clarifications-resolved` gate stops it later, at commit.
@@ -209,7 +220,7 @@ times are only in the git history of `core/state.json`.
   approve, record the plan), so an error in between leaves the earlier
   steps saved.
 - **Stale state objects:** `planned` and `approve` hold a loaded
-  `ProjectState` while `run_tasks`/`run_implement` load and save their
+  `ProjectState`, only to look at it, while `run_approve` and then `run_tasks`/`run_implement` load and save their
   own. Saving the first object after that call would undo the second's
   changes.
 - `refine` and `refined` on a feature with no `spec.md` end in a Python

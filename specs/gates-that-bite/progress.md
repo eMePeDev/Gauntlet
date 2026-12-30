@@ -3,6 +3,38 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `gates-that-bite`; newest entry first.
 
+## 2026-12-30 — task D done
+
+**Done**
+- `refined`, `planned` and `approve` record `approved_hash`, the document
+  as it is on disk; for `tasks` it ignores which boxes are checked.
+- Gate `approved-documents` and command `gauntlet reapprove`.
+- `reapprove` sets `reapproved_at` and leaves `approved_at` alone.
+
+**DoD shown**
+- Full suite: 474 tests in 37 files.
+- In a temporary project with the real hooks, a commit that changed an
+  approved plan was blocked, then accepted after `gauntlet reapprove`; one
+  that only checked a box was accepted.
+
+**Effect on tasks A–C and on other flows, checked**
+- Estimates measure phases with `approved_at`, which `reapprove` does not
+  move.
+- `phase-order` reads old state files with the same parser, so state
+  written before these fields still loads.
+- An existing test approved a task list that was not on disk. Approving a
+  missing document is now refused, so that test writes the file.
+
+**Broken, skipped or pending**
+- This feature's own approvals predate the hash, so its documents are
+  counted, not judged. The same holds for the other open features.
+
+**Current state**
+- Tasks E and F are open.
+
+**Next**
+- Task E: who approved, and how.
+
 ## 2026-12-30 — task C done
 
 **Done**

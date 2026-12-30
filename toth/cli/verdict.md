@@ -8,11 +8,12 @@ covers:
   - "src/gauntlet/rules.py"
   - "src/gauntlet/checks.py"
   - "src/gauntlet/boundaries.py"
-verified_at: d916e42fc4d6cacac0d5f91bd313ac8f17bb9fe2
+verified_at: 9dc419ac835bda3710070b1d1c3ec139a2e98477
 tests:
   - "tests/test_verdict.py"
   - "tests/test_gates.py"
   - "tests/test_checks.py"
+  - "tests/test_approved_documents.py"
   - "tests/test_phase_order_range.py"
   - "tests/test_not_evaluated.py"
   - "tests/test_rules.py"
@@ -45,13 +46,16 @@ hook (`--stage precommit`) and by the `pre-push` hook (`--stage prepush`).
 2. Load `core/state.json` and `themis.toml` from the working tree —
    `src/gauntlet/state.py::ProjectState.load`,
    `src/gauntlet/config.py::GauntletConfig.load`.
-3. Run the six gates in order, each returning passed and a message:
+3. Run the seven gates in order, each returning passed and a message:
    - `src/gauntlet/gates.py::gate_phase_order`: with source staged, some
      feature must be in phase `implement` with `tasks` approved. In range
      mode each source commit is judged by the state file as of that
      commit or its parent —
      `src/gauntlet/gates.py::_published_commits`,
      `src/gauntlet/gates.py::_commit_covered`;
+   - `src/gauntlet/gates.py::gate_approved_documents`: every approved
+     document of a feature not `done` must still hash to what was
+     approved — `src/gauntlet/state.py::approval_hash`;
    - `src/gauntlet/gates.py::gate_clarifications_resolved`: scans every
      `specs/**/*.md`, not only changed ones;
    - `src/gauntlet/gates.py::gate_task_diff_sync`: with source changed,
@@ -97,7 +101,7 @@ sequenceDiagram
     participant Git as git
     Hook->>Verdict: stage
     Verdict->>Verdict: load state.json and themis.toml
-    loop six built-in gates
+    loop seven built-in gates
         Verdict->>Gates: gate(root, state, mode)
         Gates->>Git: diff (staged or range)
         Gates-->>Verdict: passed, message
@@ -159,8 +163,8 @@ A failing exit code stops the commit or push that the hook guards.
   push, and only if the project declares its test command.
 - A gate message can span several lines. Read results, not output lines,
   as `src/gauntlet/phases.py::run_done` does.
-- **Approval hashes are never read.** Editing an approved spec or plan
-  passes every gate.
+- **`approved-documents` cannot judge older approvals**: one recorded
+  before `approved_hash` existed is only counted in the message.
 - **`passed: true` in the JSON does not mean checked**: a rule whose
   `kind` has no evaluator has it too. Read `evaluated`, or the `[GUIDE]`
   label in the text report. Until `gates-that-bite` such rules printed

@@ -40,6 +40,7 @@ that rule is up to you.
 | Gate | Blocks when | How to find it | Fix that keeps the gate meaningful |
 |---|---|---|---|
 | `phase-order` | a source file changed while no feature was in the `implement` phase; on push, each commit is judged by the state it was made with | `core/state.json`: no feature in `implement`; on push the message names the commits | take the change through the lifecycle (`gauntlet specify` … `gauntlet approve`, approvals by the user). If it belongs to a finished feature, reopening that one is also the user's call. Never fake an approval or edit `state.json` by hand |
+| `approved-documents` | an approved `spec.md`, `plan.md` or `tasks.md` of an unfinished feature changed or was deleted since its approval (checking boxes does not count) | the message names the documents; `git diff` or `git log -p` on them shows the change | an accidental edit: restore the approved text; an intended one: show the user the change, and only on their word run the `gauntlet reapprove` command it names |
 | `clarifications-resolved` | the literal clarification marker appears in **any** `specs/**/*.md` on disk — tracked or not, any feature, notes included | `grep -rln "NEEDS CLARIFICATION" specs/` | resolve the open question in that document, or reword a note that merely quotes the marker; a freshly generated template of another feature also counts — ask its owner to fill it in |
 | `task-diff-sync` | a source file changed and some feature in `implement` has no `- [x]` in its `tasks.md` | features in `implement` in `core/state.json`; their `tasks.md` | check off the task this change implements (only once its DoD was shown); a feature approved but not started blocks every source commit — tell the user |
 | `constitution-compliance` | `requires_tests: true` in the constitution's front matter, a source file changed, and no changed path contains `test` | `git diff --cached --name-only` | add or update the real test for the change; never touch a test file just to satisfy the path match |
@@ -106,7 +107,8 @@ condition is met, in that same commit.
 
 - `git commit --no-verify`, `git push --no-verify`, deleting or editing
   the hooks in `.git/hooks/`, or setting `core.hooksPath` elsewhere.
-- Editing `core/state.json` by hand, or approving a phase for the user.
+- Editing `core/state.json` by hand, or approving (or re-approving) a
+  document for the user.
 - Writing a placeholder test, ADR or checkbox only to turn a gate green.
 
 ## Done when

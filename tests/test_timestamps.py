@@ -153,6 +153,8 @@ def test_an_older_feature_never_gets_a_wrong_start(tmp_path: Path, clock: list[s
     path = tmp_path / "core/state.json"
     path.parent.mkdir()
     path.write_text(OLD_STATE, encoding="utf-8")
+    (tmp_path / "specs/shop").mkdir(parents=True)
+    (tmp_path / "specs/shop/tasks.md").write_text("- [ ] A\n", encoding="utf-8")
 
     _run(tmp_path, "approve", "shop")
     _run(tmp_path, "specify", "shop", "Again")

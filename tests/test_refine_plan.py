@@ -43,7 +43,7 @@ def test_plan_allowed_once_refined_approved(tmp_path: Path) -> None:
     spec_path.write_text("# Feature Specification: checkout\n\nAll clear.\n", encoding="utf-8")
     run_refine(tmp_path, "checkout")
     state = ProjectState.load(tmp_path)
-    state.approve("checkout", "refined")
+    state.approve("checkout", "refined", spec_path.read_text(encoding="utf-8"))
 
     ok, _ = ProjectState.load(tmp_path).can_start("checkout", "planned")
     assert ok is True

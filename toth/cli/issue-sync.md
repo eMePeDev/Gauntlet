@@ -7,7 +7,7 @@ covers:
   - "src/gauntlet/github.py"
   - "src/gauntlet/config.py"
   - "src/gauntlet/state.py"
-verified_at: d916e42fc4d6cacac0d5f91bd313ac8f17bb9fe2
+verified_at: 9dc419ac835bda3710070b1d1c3ec139a2e98477
 tests:
   - "tests/test_issue_autosync.py"
   - "tests/test_issue_block.py"
@@ -34,7 +34,8 @@ Each phase command in `src/gauntlet/cli.py::specify`,
 `src/gauntlet/cli.py::refine`, `src/gauntlet/cli.py::refined`,
 `src/gauntlet/cli.py::plan`, `src/gauntlet/cli.py::planned`,
 `src/gauntlet/cli.py::tasks`, `src/gauntlet/cli.py::approve`,
-`src/gauntlet/cli.py::implement` and `src/gauntlet/cli.py::done` calls
+`src/gauntlet/cli.py::implement`, `src/gauntlet/cli.py::reapprove` and
+`src/gauntlet/cli.py::done` calls
 `src/gauntlet/cli.py::_sync_quietly` as its last step, after its own work
 is saved (`specify` passes `create=True`, its `--repo` and the
 description; `specify --from-issue` reaches it through

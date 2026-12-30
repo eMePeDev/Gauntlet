@@ -49,7 +49,7 @@ here with `gauntlet init`). Demonstrations run in throwaway repositories.
       commit, a commit older than the state file and an empty range do not
       block. The reproduction of 2026-12-26 now prints `Verdict: FAIL`.
       Suite passes.
-- [ ] **D — Protect approved documents.** (FR11–FR15)
+- [x] **D — Protect approved documents.** (FR11–FR15)
       `approval_hash` and the new optional `ArtifactState` fields;
       `run_approve` behind `refined`, `planned` and `approve`; the
       `approved-documents` gate; `gauntlet reapprove`. Read

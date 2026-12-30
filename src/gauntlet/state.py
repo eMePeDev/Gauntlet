@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,7 +24,13 @@ PHASE_ORDER = ["specify", "refined", "planned", "tasks", "implement", "done"]
 # ("tasks" is approved by running `approve`, not `tasks` again).
 APPROVAL_COMMAND = {"refined": "refined", "planned": "planned", "tasks": "approve"}
 
+# The document each approval is about, and the name it goes by in `gauntlet reapprove`.
+DOCUMENT_OF_PHASE = {"refined": "spec.md", "planned": "plan.md", "tasks": "tasks.md"}
+PHASE_OF_NAME = {"spec": "refined", "plan": "planned", "tasks": "tasks"}
+
 STATE_FILE = "state.json"
+
+_CHECKED_BOX = re.compile(r"^(\s*- )\[[xX]\]", re.MULTILINE)
 
 
 def utc_now() -> str:
@@ -40,18 +47,32 @@ def _hash_content(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
+def approval_hash(phase: str, content: str) -> str:
+    """What an approval stands for: the document's text, whatever tasks are checked off in it."""
+    if phase == "tasks":
+        content = _CHECKED_BOX.sub(r"\1[ ]", content)
+    return _hash_content(content)
+
+
 @dataclass
 class ArtifactState:
     hash: str
     approved: bool = False
     generated_at: str | None = None
     approved_at: str | None = None
+    approved_hash: str | None = None  # None on an approval older than this field
+    reapproved_at: str | None = None  # `approved_at` stays: it says when the phase ended
 
     def to_dict(self) -> dict:
         return {
             "hash": self.hash,
             "approved": self.approved,
-            **_present(generated_at=self.generated_at, approved_at=self.approved_at),
+            **_present(
+                generated_at=self.generated_at,
+                approved_at=self.approved_at,
+                approved_hash=self.approved_hash,
+                reapproved_at=self.reapproved_at,
+            ),
         }
 
     @classmethod
@@ -61,6 +82,8 @@ class ArtifactState:
             approved=data.get("approved", False),
             generated_at=data.get("generated_at"),
             approved_at=data.get("approved_at"),
+            approved_hash=data.get("approved_hash"),
+            reapproved_at=data.get("reapproved_at"),
         )
 
 
@@ -151,10 +174,15 @@ class ProjectState:
         feature.done_at = None
         self.save()
 
-    def approve(self, feature_id: str, phase: str) -> None:
+    def approve(self, feature_id: str, phase: str, document: str) -> None:
+        """Approve `document`, the phase's text as it is now. Approving again only renews what was approved."""
         artifact = self.features[feature_id].artifacts[phase]
-        artifact.approved = True
-        artifact.approved_at = utc_now()
+        if artifact.approved:
+            artifact.reapproved_at = utc_now()
+        else:
+            artifact.approved = True
+            artifact.approved_at = utc_now()
+        artifact.approved_hash = approval_hash(phase, document)
         self.save()
 
     def is_approved(self, feature_id: str, phase: str) -> bool:

@@ -12,6 +12,7 @@ from pathlib import Path
 from gauntlet.config import GauntletConfig
 from gauntlet.gates import (
     evaluate_rule,
+    gate_approved_documents,
     gate_clarifications_resolved,
     gate_constitution_compliance,
     gate_phase_order,
@@ -24,6 +25,7 @@ from gauntlet.state import ProjectState
 
 _BUILTIN_GATES = {
     "phase-order": gate_phase_order,
+    "approved-documents": gate_approved_documents,
     "clarifications-resolved": gate_clarifications_resolved,
     "task-diff-sync": gate_task_diff_sync,
     "constitution-compliance": gate_constitution_compliance,

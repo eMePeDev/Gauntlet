@@ -19,7 +19,7 @@ from gauntlet.checks import CheckResult, run_check, running_roots
 from gauntlet.config import CONFIG_FILE, GauntletConfig
 from gauntlet.layout import CORE_DIR, SPECS_DIR, TOTH_DIR
 from gauntlet.rules import RuleDefinition
-from gauntlet.state import STATE_FILE, ProjectState
+from gauntlet.state import DOCUMENT_OF_PHASE, PHASE_OF_NAME, STATE_FILE, ProjectState, approval_hash
 from gauntlet.templates import CLARIFY_MARKER
 
 _EXCLUDED_EXTENSIONS = {".md", ".toml", ".lock", ".json", ".yaml", ".yml"}
@@ -266,6 +266,33 @@ def gate_secret_scan(root: Path, state: ProjectState, mode: str) -> tuple[bool, 
         if any(pattern.search(line) for pattern in _SECRET_PATTERNS):
             return False, "A likely credential pattern was found in the diff."
     return True, "no likely credentials found"
+
+
+def gate_approved_documents(root: Path, state: ProjectState, mode: str) -> tuple[bool, str]:
+    name_of = {phase: name for name, phase in PHASE_OF_NAME.items()}
+    judged, unjudged, changed = 0, 0, []
+    for fid, feature in state.features.items():
+        if feature.phase == "done":
+            continue
+        for phase, document in DOCUMENT_OF_PHASE.items():
+            artifact = feature.artifacts.get(phase)
+            if artifact is None or not artifact.approved:
+                continue
+            if artifact.approved_hash is None:
+                unjudged += 1
+                continue
+            judged += 1
+            path = root / SPECS_DIR / fid / document
+            what = "changed" if path.exists() else "deleted"
+            if what == "deleted" or approval_hash(phase, path.read_text(encoding="utf-8")) != artifact.approved_hash:
+                changed.append(f"{SPECS_DIR}/{fid}/{document} {what} (`gauntlet reapprove {fid} {name_of[phase]}`)")
+    if changed:
+        return False, (
+            f"Approved document(s) no longer as approved: {'; '.join(changed)} — restore the approved text, or have "
+            "the user review the change and approve it with that command."
+        )
+    note = f"; {unjudged} approval(s) recorded without a hash were not checked" if unjudged else ""
+    return True, f"{judged} approved document(s) unchanged{note}"
 
 
 DEFAULT_CHECK_TIMEOUT_SECONDS = 600

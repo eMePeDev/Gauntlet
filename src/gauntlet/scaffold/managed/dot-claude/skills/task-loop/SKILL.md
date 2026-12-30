@@ -74,7 +74,7 @@ pending — and stop, unless the user asked for the tasks in sequence.
   clarification" placeholder the templates use) anywhere under `specs/`,
   even quoted in a note: the `clarifications-resolved` gate matches it
   literally and blocks every commit in the project.
-- Approve anything (`gauntlet refined`, `planned`, `approve`) or run
+- Approve anything (`gauntlet refined`, `planned`, `approve`, `reapprove`) or run
   `gauntlet done`: those are the user's call.
 - Check a box whose DoD was not demonstrated.
 

@@ -42,7 +42,7 @@ One JSON file, created on first write, holds the whole lifecycle state:
       "phase": "tasks",
       "artifacts": {
         "specify": {"hash": "<sha256>", "approved": false, "generated_at": "2026-12-20T14:03:11Z"},
-        "refined": {"hash": "<sha256>", "approved": true, "generated_at": "<time>", "approved_at": "<time>"},
+        "refined": {"hash": "<sha256>", "approved": true, "generated_at": "<time>", "approved_at": "<time>", "approved_hash": "<sha256>"},
         "planned": {"hash": "<sha256>", "approved": true, "generated_at": "<time>", "approved_at": "<time>"},
         "tasks":   {"hash": "<sha256>", "approved": false, "generated_at": "<time>"}
       },
@@ -58,9 +58,16 @@ One JSON file, created on first write, holds the whole lifecycle state:
 - Each feature's `artifacts` map has one entry per phase that has been
   *generated* (`specify`, `refined`, `planned`, `tasks`; `implement` and
   `done` never get an artifact entry, only `feature.phase` changes) — `hash` is the
-  sha256 of that phase's generated file content, `approved` starts `false`
+  sha256 of that phase's content when it was recorded, so for `planned`
+  and `tasks` that of the generated skeleton; `approved` starts `false`
   and is flipped only by an explicit approval action, never by generation
   itself or by an agent's own judgment.
+- `approved_hash` is the sha256 of the document as it was approved (for
+  `tasks`, with every `- [x]` read as `- [ ]`, so checking a task off
+  changes nothing). It is written by every approval; an approval older
+  than the field has none. `reapproved_at` is the time of the last
+  `gauntlet reapprove`; `approved_at` keeps the first one, because it
+  marks when the phase ended.
 - `feature.phase` is simply the most recent phase generated for that
   feature (used for display and by the `task-diff-sync` gate below).
 - `issue` is optional: the GitHub issue linked to the feature (see
@@ -342,7 +349,9 @@ exit `0`. This command never approves — it only checks and records.
 ### `gauntlet refined <feature-id> [--skip-sync-check]`
 
 Runs the exact same check as `refine`. If markers remain: exit `1`,
-nothing is approved. If clean: approve the `refined` artifact (requires
+nothing is approved. Like `planned` and `approve`, it approves the
+document as it is on disk at that moment, and exits `1` when there is
+none. If clean: approve the `refined` artifact (requires
 one to already be recorded — i.e. `refine`/`refined` must have run at
 least once), then immediately generate the plan the same way `plan`
 below does. This is refine-check + approve + auto-advance in one step.
@@ -417,6 +426,16 @@ Records the `tasks` artifact (`approved: false`).
 Precondition: a `tasks` artifact must already be recorded. Approves the
 `tasks` artifact, then immediately marks the feature as entering the
 implement phase the same way `implement` below does.
+
+### `gauntlet reapprove <feature-id> <spec|plan|tasks>`
+
+Approves the current text of a document that was already approved and has
+changed since, so that `approved-documents` passes again. Like every
+approval it is the user's decision, never an agent's. It renews
+`approved_hash`, sets `reapproved_at` and syncs the issue; the feature
+stays in its phase and no document is written. Exits `1`, recording
+nothing, when the name is not one of the three, the document was never
+approved, does not exist, or still holds a clarification marker.
 
 ### `gauntlet implement <feature-id> [--skip-sync-check]`
 
@@ -712,7 +731,7 @@ missing.
 
 No feature argument — evaluates the whole project. Runs, in order:
 
-1. **Six built-in hard gates**, always active:
+1. **Seven built-in hard gates**, always active:
    - `phase-order`: if source files changed (anything outside `core/`,
      `.git/`, and non-source extensions `.md .toml .lock .json .yaml
      .yml`), a feature must have been in the `implement` phase, with its
@@ -728,6 +747,12 @@ No feature argument — evaluates the whole project. Runs, in order:
        state file existed is not judged; an unreadable one covers
        nothing. The message lists each offending commit as `<short sha>
        <subject>`.
+   - `approved-documents`: for every feature that is not `done`, fail if a
+     document with an approval differs from the text that was approved
+     (its `approved_hash`), or was deleted. It judges the files on disk at
+     every stage. The message names each document with the `gauntlet
+     reapprove` command for it. An approval with no `approved_hash`, made
+     before that field existed, is not judged; the message counts those.
    - `clarifications-resolved`: fail if any `.md` under `specs/` still
      contains `[NEEDS CLARIFICATION`.
    - `task-diff-sync`: for every feature currently in the `implement`
