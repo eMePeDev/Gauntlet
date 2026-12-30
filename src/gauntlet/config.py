@@ -36,6 +36,7 @@ class GauntletConfig:
     claude_plugins: list[str] | None = None
     estimate_sizes: dict | None = None  # `[estimate]` as written; `estimates.size_range` checks it
     checks: dict | None = None  # `[checks]` as written; the `project-checks` gate checks it
+    approvals_require_terminal: bool = False
     check_timeout_seconds: object = None  # `[verdict]`; None = the gate's default
 
     @classmethod
@@ -62,6 +63,7 @@ class GauntletConfig:
             claude_plugins=_plugin_list(claude),
             estimate_sizes=data.get("estimate"),
             checks=data.get("checks"),
+            approvals_require_terminal=bool(data.get("approvals", {}).get("require_terminal", False)),
             check_timeout_seconds=data.get("verdict", {}).get("check_timeout_seconds"),
         )
 
@@ -84,6 +86,8 @@ class GauntletConfig:
             data["estimate"] = self.estimate_sizes
         if self.checks is not None:
             data["checks"] = self.checks
+        if self.approvals_require_terminal:
+            data["approvals"] = {"require_terminal": True}
         if self.check_timeout_seconds is not None:
             data["verdict"] = {"check_timeout_seconds": self.check_timeout_seconds}
         (root / CONFIG_FILE).write_bytes(tomli_w.dumps(data).encode("utf-8"))

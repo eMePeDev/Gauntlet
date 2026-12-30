@@ -9,6 +9,7 @@ simply aren't registered here yet.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 import typer
@@ -235,9 +236,30 @@ def refine(
     _sync_quietly(_root(path), feature_id)
 
 
+def _approval_via() -> str:
+    return "terminal" if _in_terminal() else "non-interactive"
+
+
+def _in_terminal() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def _confirm_approval(root: Path, what: str) -> None:
+    """With `[approvals] require_terminal`, stop unless a person in a terminal says yes. Runs before any write."""
+    if not GauntletConfig.load(root).approvals_require_terminal:
+        return
+    if not _in_terminal():
+        _fail(
+            "Approvals need an interactive terminal here ([approvals] require_terminal in themis.toml): "
+            "the user has to run this command."
+        )
+    if not typer.confirm(f"Approve {what}?"):
+        _fail("Not approved.")
+
+
 def _approve(root: Path, feature_id: str, phase: str) -> None:
     try:
-        run_approve(root, feature_id, phase)
+        run_approve(root, feature_id, phase, _approval_via())
     except ApprovalError as exc:
         _fail(str(exc))
 
@@ -250,6 +272,7 @@ def refined(
 ) -> None:
     """Approve a clean spec and generate the plan."""
     root = _root(path)
+    _confirm_approval(root, f"the spec of '{feature_id}'")
     _require_up_to_date(root, skip_sync_check)
     remaining, spec_path = run_refine(root, feature_id)
     if remaining:
@@ -288,6 +311,7 @@ def planned(
 ) -> None:
     """Approve the plan and generate the task breakdown."""
     root = _root(path)
+    _confirm_approval(root, f"the plan of '{feature_id}'")
     state = ProjectState.load(root)
     feature = state.features.get(feature_id, FeatureState(feature_id=feature_id))
     if "planned" not in feature.artifacts:
@@ -323,6 +347,7 @@ def approve(
 ) -> None:
     """Approve the task breakdown and enter the implement phase."""
     root = _root(path)
+    _confirm_approval(root, f"the tasks of '{feature_id}'")
     _require_up_to_date(root, skip_sync_check)
     state = ProjectState.load(root)
     feature = state.features.get(feature_id, FeatureState(feature_id=feature_id))
@@ -343,8 +368,9 @@ def reapprove(
 ) -> None:
     """Approve a changed document again; the feature stays in its phase."""
     root = _root(path)
+    _confirm_approval(root, f"the current {document} of '{feature_id}'")
     try:
-        approved = run_reapprove(root, feature_id, document)
+        approved = run_reapprove(root, feature_id, document, _approval_via())
     except ApprovalError as exc:
         _fail(str(exc))
     typer.echo(f"Approved the current text of {approved}.")

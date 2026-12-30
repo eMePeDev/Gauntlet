@@ -66,13 +66,17 @@ def _document(root: Path, feature_id: str, phase: str) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def run_approve(root: Path, feature_id: str, phase: str) -> None:
+def _approver(root: Path) -> str | None:
+    return (_run_git(root, ["config", "user.name"]) or "").strip() or None
+
+
+def run_approve(root: Path, feature_id: str, phase: str, via: str) -> None:
     """Approve the phase's document as it is on disk. Loads and saves the state itself."""
     document = _document(root, feature_id, phase)
-    ProjectState.load(root).approve(feature_id, phase, document)
+    ProjectState.load(root).approve(feature_id, phase, document, by=_approver(root), via=via)
 
 
-def run_reapprove(root: Path, feature_id: str, name: str) -> Path:
+def run_reapprove(root: Path, feature_id: str, name: str, via: str) -> Path:
     """Approve the current text of an already approved document; the phase stays and nothing is generated."""
     phase = PHASE_OF_NAME.get(name)
     if phase is None:
@@ -84,7 +88,7 @@ def run_reapprove(root: Path, feature_id: str, name: str) -> Path:
     path = Path(SPECS_DIR) / feature_id / DOCUMENT_OF_PHASE[phase]
     if CLARIFY_MARKER in document:
         raise ApprovalError(f"{path} still has unresolved clarification markers.")
-    state.approve(feature_id, phase, document)
+    state.approve(feature_id, phase, document, by=_approver(root), via=via)
     return path
 
 

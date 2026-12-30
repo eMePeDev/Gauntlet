@@ -3,6 +3,36 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `gates-that-bite`; newest entry first.
 
+## 2026-12-30 — task E done
+
+**Done**
+- Every approval records `approved_by` (git's `user.name`) and
+  `approved_via` (`terminal` or `non-interactive`).
+- `[approvals] require_terminal`, off by default: the four approving
+  commands refuse without a terminal, before any write, and ask in one.
+
+**DoD shown**
+- Full suite: 488 tests in 38 files.
+- With the installed CLI in a temporary project: refused through a pipe;
+  in a real pseudo-terminal, `n` stopped it and `y` approved with
+  `approved_via: terminal`.
+
+**Effect on tasks A–D, checked**
+- `refined` records its artifact before approving, so the terminal check
+  runs at the start of the command, not at the approval.
+- `reapprove` from task D is covered too, and replaces who approved; the
+  first approver stays in the git history of the state file.
+
+**Broken, skipped or pending**
+- Nothing.
+
+**Current state**
+- Task F is open. It needs `engine`, `init` and `issue-sync` closed by
+  the user.
+
+**Next**
+- Task F: turn it on in this repository.
+
 ## 2026-12-30 — task D done
 
 **Done**

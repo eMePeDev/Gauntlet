@@ -13,6 +13,9 @@ require_approval = ["specify", "refined", "planned", "tasks"]
 # project root on push and on `gauntlet done`; a non-zero exit blocks.
 # tests = "pytest -q"
 
+[approvals]
+require_terminal = false   # true: only a person in a terminal can approve, never an agent
+
 [verdict]
 check_timeout_seconds = 600   # limit for each check
 

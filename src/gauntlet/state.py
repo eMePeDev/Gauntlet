@@ -61,6 +61,8 @@ class ArtifactState:
     generated_at: str | None = None
     approved_at: str | None = None
     approved_hash: str | None = None  # None on an approval older than this field
+    approved_by: str | None = None  # git's user.name; never the e-mail, this file may be public
+    approved_via: str | None = None  # "terminal" or "non-interactive"
     reapproved_at: str | None = None  # `approved_at` stays: it says when the phase ended
 
     def to_dict(self) -> dict:
@@ -71,6 +73,8 @@ class ArtifactState:
                 generated_at=self.generated_at,
                 approved_at=self.approved_at,
                 approved_hash=self.approved_hash,
+                approved_by=self.approved_by,
+                approved_via=self.approved_via,
                 reapproved_at=self.reapproved_at,
             ),
         }
@@ -83,6 +87,8 @@ class ArtifactState:
             generated_at=data.get("generated_at"),
             approved_at=data.get("approved_at"),
             approved_hash=data.get("approved_hash"),
+            approved_by=data.get("approved_by"),
+            approved_via=data.get("approved_via"),
             reapproved_at=data.get("reapproved_at"),
         )
 
@@ -174,7 +180,9 @@ class ProjectState:
         feature.done_at = None
         self.save()
 
-    def approve(self, feature_id: str, phase: str, document: str) -> None:
+    def approve(
+        self, feature_id: str, phase: str, document: str, *, by: str | None = None, via: str | None = None
+    ) -> None:
         """Approve `document`, the phase's text as it is now. Approving again only renews what was approved."""
         artifact = self.features[feature_id].artifacts[phase]
         if artifact.approved:
@@ -183,6 +191,8 @@ class ProjectState:
             artifact.approved = True
             artifact.approved_at = utc_now()
         artifact.approved_hash = approval_hash(phase, document)
+        artifact.approved_by = by
+        artifact.approved_via = via
         self.save()
 
     def is_approved(self, feature_id: str, phase: str) -> bool:

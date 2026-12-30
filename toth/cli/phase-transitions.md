@@ -6,7 +6,7 @@ covers:
   - "src/gauntlet/phases.py"
   - "src/gauntlet/state.py"
   - "src/gauntlet/templates.py"
-verified_at: 9dc419ac835bda3710070b1d1c3ec139a2e98477
+verified_at: abb89a45da3bd1ba5d6fc8dc860dee5819754ddc
 tests:
   - "tests/test_specify.py"
   - "tests/test_specify_from_issue.py"
@@ -17,6 +17,7 @@ tests:
   - "tests/test_done.py"
   - "tests/test_timestamps.py"
   - "tests/test_approved_documents.py"
+  - "tests/test_approval_record.py"
 ---
 # Flow: Phase transitions, specify to done
 
@@ -57,6 +58,11 @@ Shared by the commands below:
   refused — `src/gauntlet/phases.py::run_approve`,
   `src/gauntlet/state.py::ProjectState.approve`,
   `src/gauntlet/state.py::approval_hash`.
+- An approval also records git's `user.name` and whether it ran in a
+  terminal — `src/gauntlet/phases.py::_approver`,
+  `src/gauntlet/cli.py::_approval_via`. With `[approvals]
+  require_terminal`, the approving commands first refuse without a
+  terminal and ask in one — `src/gauntlet/cli.py::_confirm_approval`.
 - `reapprove` does the same for a document already approved, at any
   phase: it renews `approved_hash` and sets `reapproved_at`, leaving
   `approved_at` — `src/gauntlet/phases.py::run_reapprove`.
@@ -163,7 +169,7 @@ after `refined` succeeds it reads `planned`, with `planned` unapproved.
 | Reads / writes | What | Where |
 |---|---|---|
 | reads and writes | the feature's `phase`, `started_at`, `done_at` | `core/state.json` |
-| reads and writes | per artifact (`specify`, `refined`, `planned`, `tasks`): `hash`, `approved`, `generated_at`, `approved_at`, `approved_hash`, `reapproved_at` | `core/state.json` |
+| reads and writes | per artifact (`specify`, `refined`, `planned`, `tasks`): `hash`, `approved`, `generated_at`, `approved_at`, `approved_hash`, `approved_by`, `approved_via`, `reapproved_at` | `core/state.json` |
 | writes | `issue`, on `specify --from-issue` (and in the issue sync) | `core/state.json` |
 | writes | `spec.md`, `plan.md`, `tasks.md` skeletons | `specs/<feature-id>/` |
 | reads | `spec.md` (`refine`, `refined`), `tasks.md` (`done`) | `specs/<feature-id>/` |
@@ -210,6 +216,8 @@ times are only in the git history of `core/state.json`.
 - **`done` can be left.** `implement` checks only that `tasks` is
   approved, so it reopens a `done` feature. This is intended (decided in
   `specs/estimates/spec.md`) and clears `done_at`.
+- **`approved_by` and `approved_via` prove nothing**: a program can
+  imitate a terminal, and the git name is whatever is configured.
 - **`hash` of `planned` and `tasks` is of the skeleton**, taken when it
   was generated. The approved text is `approved_hash`, which an approval
   older than that field does not have.

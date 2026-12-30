@@ -68,6 +68,12 @@ One JSON file, created on first write, holds the whole lifecycle state:
   than the field has none. `reapproved_at` is the time of the last
   `gauntlet reapprove`; `approved_at` keeps the first one, because it
   marks when the phase ended.
+- `approved_by` is git's `user.name` on the machine that approved, left
+  out when unset; the e-mail is never recorded, because this file may be
+  public. `approved_via` is `terminal` when the command ran in an
+  interactive terminal, else `non-interactive` (an agent or a script).
+  `reapprove` replaces both. This is a record, **not proof of identity**:
+  a program can imitate a terminal, set any git name or edit this file.
 - `feature.phase` is simply the most recent phase generated for that
   feature (used for display and by the `task-diff-sync` gate below).
 - `issue` is optional: the GitHub issue linked to the feature (see
@@ -264,6 +270,16 @@ A skipped check prints `warning: repository up-to-date check skipped:
 repository up-to-date check skipped (--skip-sync-check)`. Uncommitted
 changes never block: the lifecycle leaves `spec.md` and `plan.md`
 uncommitted between phases.
+
+**Approvals from a terminal only.** With `[approvals] require_terminal =
+true` in `themis.toml`, the approving commands (`refined`, `planned`,
+`approve`, `reapprove`) begin by checking that their input and output are
+a terminal. If not, they exit `1` saying that the user has to run them.
+If so, they ask `Approve <what>? [y/N]`, and anything but yes exits `1`.
+Either way nothing was written yet. It is off by default, because it also
+stops an agent from running the command after the user approved in chat.
+It guards against accidental approvals, not against a program that
+imitates a terminal.
 
 ### `gauntlet specify <feature-id> "<description>" [--repo <owner>/<name>]`
 
@@ -934,6 +950,9 @@ require_approval = ["specify", "refined", "planned", "tasks"]
 
 [checks]                   # optional; the project's own checks, name = command line
 tests = "pytest -q"        # run on push and `gauntlet done`; see `project-checks`
+
+[approvals]                # optional
+require_terminal = false   # true: only a person in a terminal can approve
 
 [verdict]                  # optional
 check_timeout_seconds = 600   # limit for each command under [checks]

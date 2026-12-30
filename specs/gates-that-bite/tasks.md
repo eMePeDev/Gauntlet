@@ -63,7 +63,7 @@ here with `gauntlet init`). Demonstrations run in throwaway repositories.
       not judged. `reapprove` refuses a document never approved or holding
       a clarification marker. This repository's `core/state.json` loads and
       saves byte-identical. Suite passes.
-- [ ] **E — Record who approved.** (FR19–FR21)
+- [x] **E — Record who approved.** (FR19–FR21)
       `approved_by`, `approved_via` and `[approvals] require_terminal`,
       applied to `refined`, `planned`, `approve` and `reapprove`.
       **DoD:** tests cover both values of `approved_via`; a missing git
