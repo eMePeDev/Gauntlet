@@ -13,4 +13,5 @@ Large diffs are harder to review and more likely to hide bugs.
 
 ## Enforcement
 
-Soft instruction only — no automated check runs this.
+`gauntlet verdict` checks it (kind `diff_size_limit`) and prints `WARN`:
+`soft`, so it blocks nothing. On push it counts every commit together.

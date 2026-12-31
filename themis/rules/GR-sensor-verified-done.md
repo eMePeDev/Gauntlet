@@ -30,12 +30,13 @@ letting broken work through with a green-looking narrative on top.
 
 ## Enforcement
 
-Soft instruction only for now — no automated check runs this yet, since
-the verdict engine that would invoke sensors and read their exit codes
-still needs to be built. Once it exists, this becomes the guardrail's
-real job: run the project's defined sensors at the end of every task and
-block completion on their exit code. Until then, flag it when:
+The `project-checks` gate of `gauntlet verdict` runs the sensors declared
+under `[checks]` in `themis.toml` and blocks on their exit code, on push
+and on `gauntlet done`. This rule covers what the gate cannot see, the end
+of each task, and is an instruction there. Flag it when:
 
+- the project has tests, a linter or a type checker that `[checks]` does
+  not declare, or
 - a task/feature is declared done without the project's test/lint/type
   commands having actually been executed, or
 - "verification" consists only of a manual/shallow probe (a single

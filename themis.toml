@@ -1,27 +1,25 @@
 [project]
-name = "unnamed-project"
+name = "gauntlet"
 mode = "hub"
 
 [phases]
 require_approval = [
     "specify",
-    "clarified",
+    "refined",
     "planned",
     "tasks",
 ]
 
 [gates]
 
+[checks]
+# Run on push and on `gauntlet done`; a failing test blocks both.
+tests = "uv run --extra dev pytest -q"
+
 [assistants]
 enabled = [
     "claude-code",
 ]
-
-[mimir]
-test_coverage_threshold = 80.0
-
-[hub]
-workspace_root = "/Users/emepe/Documents/workspace/projetos/ia"
 
 [github]
 # Issue sync is on: every synced spec, plan and task list is published to

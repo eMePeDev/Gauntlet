@@ -3,6 +3,44 @@
 Handoff record for the `implement` phase. Read this before starting work
 on `gates-that-bite`; newest entry first.
 
+## 2026-12-31 — task F done
+
+**Done**
+- `engine`, `init` and `issue-sync` closed with `gauntlet done`, on the
+  user's request. Closing `init` closed issue #1.
+- `themis.toml`: project name, `refined` instead of `clarified`, the
+  unused `[mimir]` and `[hub]` tables removed, `[checks] tests` declared.
+- Stale prose corrected in `themis/README.md` and four guardrails, in the
+  scaffold and here.
+
+**DoD shown**
+- A search finds no document saying that no verdict engine exists, or that
+  an evaluated kind has no automated check.
+- In a clone with every feature `done`: a source change was refused at
+  commit by `phase-order`, a failing test was refused by
+  `gauntlet verdict --stage prepush`, and the unchanged tree passed it.
+- The gate itself ran the suite here in each of the three `done`.
+
+**Effect on tasks A–E, checked**
+- A–E were exercised together in a temporary project with the real hooks,
+  through two whole features; each gate blocked only its own case.
+- With this feature the only one in `implement`, `phase-order` depends on
+  it: once it is `done`, a source change needs a new feature.
+
+**Broken, skipped or pending**
+- The suite took up to two minutes through the gate on a loaded machine,
+  against the 43 seconds planned for. Every push and `done` pays it.
+- The recorded lead times of the three closed features (about 361 hours)
+  include two weeks of waiting for `done`. They carry no tags, so no
+  estimate uses them; their `estimate.md` says so.
+- Stopping a timed-out check on Windows was not run.
+
+**Current state**
+- Every task is done. The feature is still in `implement`.
+
+**Next**
+- The user's: `gauntlet done gates-that-bite`, then the push.
+
 ## 2026-12-30 — task E done
 
 **Done**

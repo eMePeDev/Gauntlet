@@ -14,5 +14,6 @@ blindly break assumptions that were never written down.
 
 ## Enforcement
 
-Soft instruction only — no automated check runs this. Flag it when a
-relevant change lands without a corresponding ADR.
+`gauntlet verdict` checks it (kind `path_requires_companion`) and prints
+`WARN`: `soft`, so it blocks nothing. It sees only the paths the rule
+lists; flag any other architecture-relevant change without an ADR.

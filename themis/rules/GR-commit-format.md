@@ -14,4 +14,6 @@ Consistent commit history makes changelog generation and review easier.
 
 ## Enforcement
 
-Soft instruction only — no automated check runs this.
+`gauntlet verdict` checks it (kind `commit_message_pattern`) and prints
+`WARN`: `soft`, so it blocks nothing. It reads the latest existing commit,
+so at pre-commit it judges the previous message, not the one being made.

@@ -5,7 +5,7 @@
   },
   "features": {
     "engine": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "b990985cfe271df33cba4c715cf50d645891f79881d227587fddab18aa6c32ae",
@@ -24,10 +24,11 @@
           "approved": true
         }
       },
-      "modules": []
+      "modules": [],
+      "done_at": "2026-12-31T18:24:35Z"
     },
     "init": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "0810fe6a3258a986129af867bb32c0d0ac9effcaf9b0e08edccf7b45aa047fb7",
@@ -50,10 +51,11 @@
       "issue": {
         "repo": "eMePeDev/Gauntlet",
         "number": 1
-      }
+      },
+      "done_at": "2026-12-31T18:27:35Z"
     },
     "issue-sync": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "946a37a59b83ccf352d203ff5705de0558232441ec7c3290571947fba49f19fb",
@@ -72,7 +74,8 @@
           "approved": true
         }
       },
-      "modules": []
+      "modules": [],
+      "done_at": "2026-12-31T18:31:04Z"
     },
     "agent-skills": {
       "phase": "done",

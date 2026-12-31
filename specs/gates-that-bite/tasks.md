@@ -72,7 +72,7 @@ here with `gauntlet init`). Demonstrations run in throwaway repositories.
       state byte-identical, plus accepting and declining the confirmation
       in a terminal. ENGINE.md states that this is a record, not proof of
       identity. Suite passes.
-- [ ] **F — Turn it on here.** (FR18, FR22, FR23)
+- [x] **F — Turn it on here.** (FR18, FR22, FR23)
       **Needs the user first:** `engine`, `init` and `issue-sync` closed
       with `gauntlet done`. `themis.toml` cleaned up, with `[checks] tests`
       declared. Remaining stale prose corrected in `themis/README.md` and

@@ -12,7 +12,7 @@ every `gauntlet init`, so never edit it here), while their `.md` sits in
 `rules/` alongside every project-authored guardrail's.
 
 Read the `.md` file to understand a guardrail; read the `.yaml` file to
-know exactly what an agent or the (future) verdict engine will evaluate.
+know exactly what an agent or `gauntlet verdict` will evaluate.
 
 ## The YAML schema
 
@@ -20,7 +20,7 @@ know exactly what an agent or the (future) verdict engine will evaluate.
 id: GR-verify-before-done
 description: "One-line summary shown wherever the guardrail is listed."
 kind: completion_verification_required   # what checker this maps to
-default_strictness: soft                 # soft | hard, once enforcement exists
+default_strictness: soft                 # soft | hard; hard blocks only if the kind is checked
 applies_to:
   phase: [implement, testing]            # optional — see below
 params:
@@ -80,11 +80,19 @@ another guardrail's prose, an agent's own notes).
 | `GR-toth-freshness`       | implement, commit      | a change to code a `toth/` flow covers updates that flow's document |
 | `GR-toth-references`      | implement, commit      | `toth/` references, `covers` globs and test paths still match the code |
 | `GR-toth-index`           | implement, commit      | `toth/README.md`'s index lists every module and flow          |
+| `GR-toth-consult`         | specify, plan, tasks, implement | existing code is changed only after reading its mapped flow |
+| `GR-estimate-recorded`    | specify, tasks, implement | each feature carries an estimate and, once done, what it took |
 | `GR-ownership-boundary`   | (all — no `applies_to`) | changes belonging to another module/project are handed off, not edited in place |
 
-All are `default_strictness: soft` today — advisory, not blocking. An
-agent following `core/memory/constitution.md` is the enforcement mechanism
-until an automated verdict engine exists.
+All are `default_strictness: soft`: a failed check prints `WARN` and
+blocks nothing, unless `[gates]` in `themis.toml` makes the rule `hard`.
+`gauntlet verdict`, which the git hooks run, checks `GR-adr-required`,
+`GR-commit-format`, `GR-large-diff-warning`, `GR-session-handoff` and
+`GR-toth-freshness`, `-references` and `-index`. It prints the others as
+`GUIDE`: nothing checks them, and an agent following
+`core/memory/constitution.md` is what enforces them. The verdict's own
+gates (an active feature, approved documents, the project's tests and
+others) are not guardrails of this folder; they are `hard` by default.
 
 ## Adding a new guardrail
 
