@@ -235,7 +235,7 @@
       "done_at": "2026-12-26T18:22:05Z"
     },
     "gates-that-bite": {
-      "phase": "implement",
+      "phase": "done",
       "artifacts": {
         "specify": {
           "hash": "33547843d989b135705dad3fb0b340649d9c84714b8befec382eac95d9b3ccc6",
@@ -266,7 +266,8 @@
         "repo": "eMePeDev/Gauntlet",
         "number": 8
       },
-      "started_at": "2026-12-26T18:27:12Z"
+      "started_at": "2026-12-26T18:27:12Z",
+      "done_at": "2027-01-01T01:45:40Z"
     }
   }
 }
